@@ -41,6 +41,9 @@ struct Settings {
     std::vector<PoolProfile> pools;
     std::string activePoolName;
     int failoverReturnMinutes = 10;  // 0 = never return automatically
+    int cpuLimitPercent = 100;       // duty limit for manual profile
+    double benchmarkMhPerSec = 0.0;  // last measured local benchmark (0 = none)
+    int benchmarkThreads = 0;
 };
 
 // --- pool profiles ----------------------------------------------------------
@@ -107,6 +110,13 @@ inline Settings sanitized(Settings s, int maxThreads) {
         s.priceEurPerKwh = d.priceEurPerKwh;
     if (s.failoverReturnMinutes < 0 || s.failoverReturnMinutes > 1440)
         s.failoverReturnMinutes = d.failoverReturnMinutes;
+    if (s.cpuLimitPercent < 10 || s.cpuLimitPercent > 100)
+        s.cpuLimitPercent = d.cpuLimitPercent;
+    if (!std::isfinite(s.benchmarkMhPerSec) || s.benchmarkMhPerSec < 0 ||
+        s.benchmarkMhPerSec > 1e6)
+        s.benchmarkMhPerSec = 0.0;
+    if (s.benchmarkThreads < 0 || s.benchmarkThreads > 1024)
+        s.benchmarkThreads = 0;
     s.pools = sanitizedPools(s.pools);
     if (s.pools.empty() && !s.host.empty()) {
         // Legacy single-pool settings become the primary profile.
@@ -204,6 +214,9 @@ inline std::string serializeSettings(const Settings& s) {
     out += "priceEurPerKwh=" + std::to_string(s.priceEurPerKwh) + "\n";
     out += "activePool=" + detail::escape(s.activePoolName) + "\n";
     out += "failoverReturnMinutes=" + std::to_string(s.failoverReturnMinutes) + "\n";
+    out += "cpuLimitPercent=" + std::to_string(s.cpuLimitPercent) + "\n";
+    out += "benchmarkMhPerSec=" + std::to_string(s.benchmarkMhPerSec) + "\n";
+    out += "benchmarkThreads=" + std::to_string(s.benchmarkThreads) + "\n";
     out += "pool.count=" + std::to_string(s.pools.size()) + "\n";
     for (size_t i = 0; i < s.pools.size(); ++i) {
         const PoolProfile& p = s.pools[i];
@@ -257,6 +270,12 @@ inline Settings parseSettings(std::string_view text, int maxThreads) {
             s.activePoolName = sv;
         else if (key == "failoverReturnMinutes" && detail::parseInt(value, iv))
             s.failoverReturnMinutes = iv;
+        else if (key == "cpuLimitPercent" && detail::parseInt(value, iv))
+            s.cpuLimitPercent = iv;
+        else if (key == "benchmarkMhPerSec" && detail::parseDouble(value, dv))
+            s.benchmarkMhPerSec = dv;
+        else if (key == "benchmarkThreads" && detail::parseInt(value, iv))
+            s.benchmarkThreads = iv;
         else if (key == "pool.count" && detail::parseInt(value, iv))
             poolCount = iv;
         else if (key.rfind("pool.", 0) == 0) {

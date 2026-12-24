@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (v0.8, in Arbeit, lokaler Zweig `dev/v0.8-stabilitaet`)
+## Unreleased (v0.9 in Entwicklung, Zweig `dev/v0.8-stabilitaet`, PR #1 offen)
 
 Basis: `fix/sha256d-target-windows-ci` @ `da993d7` (v0.7-Stand + Windows-CI).
 Vor den Aenderungen wurde ein verifiziertes lokales Backup erstellt
@@ -63,6 +63,26 @@ Vor den Aenderungen wurde ein verifiziertes lokales Backup erstellt
   Neuer Unit-Test `test_pool_logic` (CTest `pool_logic`); lokal mit
   `-DNDEBUG` alle 6 Tests bestanden. Kein praktischer Pool-/Failover-Test
   gegen echte Pools.
+
+- Etappe 6 (v0.9-Start): CPU-Erkennung (Hersteller/Modell, physische und
+  logische Kerne, Befehlssaetze inkl. SHA-NI/AVX2; Windows per CPUID +
+  GetLogicalProcessorInformationEx, Linux per /proc/cpuinfo, pure
+  Auswertungslogik in `hardware_logic.h`/`cpu_detect.h` mit Unit-Tests).
+  Ehrlich: Es gibt keinen eigenen SHA-NI-Codepfad; der Scanner nutzt
+  OpenSSL EVP, das intern Hardwarebeschleunigung waehlen kann.
+  Benchmark-Modus in der GUI: zeitlich begrenzter lokaler SHA-256d-Test
+  ohne Pool (ausdruecklich kein Mining), 1 Thread vs. gewaehlte
+  Thread-Anzahl, Ergebnis in MH/s mit Skalierung, bestes Ergebnis wird in
+  den Einstellungen gespeichert. Leistungsprofile steuern jetzt Threads
+  UND ein CPU-Duty-Limit (Energiesparen 1 Thread/50 %, Ausgewogen halbe
+  Threads/75 %, Leistung alle/100 %, Manuell einstellbar); nahe der
+  Temperaturgrenze wird die Duty stufenweise reduziert (75/50/25 %),
+  unsichere Sensorwerte bleiben fail-closed. Dashboard-Grundlage
+  (deutsch, Dark Mode): Hashrate aktuell/Durchschnitt/Maximum, Laufzeit,
+  Verbindungsstatus, aktiver Pool, Shares, CPU-Info und aktives CPU-Limit.
+  Neuer Unit-Test `test_hardware_logic`; lokal mit `-DNDEBUG` alle
+  7 Tests bestanden. Benchmark-Werte sind nur die jeweils gemessenen
+  Werte des Rechners, keine versprochenen Hashraten.
 
 Nicht verifiziert: GUI-Build lokal (in der Entwicklungsumgebung kein Qt6
 vorhanden; Windows-CI prueft den Build), Pool-Verbindung, akzeptierte

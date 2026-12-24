@@ -34,6 +34,9 @@ if(BUILD_TESTING)
     add_executable(test_pool_logic test_pool_logic.cpp)
     add_test(NAME pool_logic COMMAND test_pool_logic)
 
+    add_executable(test_hardware_logic test_hardware_logic.cpp)
+    add_test(NAME hardware_logic COMMAND test_hardware_logic)
+
     add_executable(test_thermal test_thermal.cpp)
     add_test(NAME thermal_guard COMMAND test_thermal)
 endif()
