@@ -39,6 +39,16 @@ Vor den Aenderungen wurde ein verifiziertes lokales Backup erstellt
   `mining.notify` prueft zusaetzlich Typen (job_id String, Branches Array aus
   Strings, clean_jobs Bool).
 
+- Etappe 4: Einstellungen werden dauerhaft gespeichert/geladen (Pool, Worker,
+  Threads/Profil, TLS, Reconnect, Temperaturgrenze, Leistung/Strompreis) mit
+  Validierung und sicheren Defaults; das Pool-Passwort wird nicht gespeichert.
+  Pure Logik in `app_logic.h` (ohne Qt) mit Unit-Tests: Settings-Roundtrip,
+  ungueltige Werte, fehlende Datei, Reconnect-Backoff (1 s bis max. 64 s),
+  Thermal-Entscheidung (veraltete Sensordaten = fail-closed) und
+  Statistik-Grundlage (akzeptiert/abgelehnt/veraltet, Durchschnitts-Hashrate,
+  Laufzeit in der GUI). Reconnect nutzt jetzt die getestete Backoff-Funktion,
+  der Temperatur-Guard die getestete Stale-Pruefung.
+
 Nicht verifiziert: GUI-Build lokal (in der Entwicklungsumgebung kein Qt6
 vorhanden; Windows-CI prueft den Build), Pool-Verbindung, akzeptierte
 Shares. Kein Mining ausgefuehrt.

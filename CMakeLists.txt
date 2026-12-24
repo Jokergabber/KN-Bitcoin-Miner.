@@ -28,6 +28,9 @@ if(BUILD_TESTING)
     target_link_libraries(test_mining_logic PRIVATE knminer_core)
     add_test(NAME mining_logic COMMAND test_mining_logic)
 
+    add_executable(test_app_logic test_app_logic.cpp)
+    add_test(NAME app_logic COMMAND test_app_logic)
+
     add_executable(test_thermal test_thermal.cpp)
     add_test(NAME thermal_guard COMMAND test_thermal)
 endif()
