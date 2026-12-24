@@ -13,20 +13,29 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - name: Prepare Windows workspace
+      - name: Fetch source into runner temp
         shell: pwsh
         working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REF: ${{ github.ref }}
         run: |
           $ErrorActionPreference = 'Stop'
-          New-Item -ItemType Directory -Force -Path $env:GITHUB_WORKSPACE | Out-Null
-          if (-not (Test-Path -LiteralPath $env:GITHUB_WORKSPACE)) {
-            throw "Could not create runner workspace: $env:GITHUB_WORKSPACE"
-          }
-
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          path: ../../_temp/KNMiner-source
+          $source = Join-Path $env:RUNNER_TEMP 'KNMiner-source'
+          New-Item -ItemType Directory -Force -Path $source | Out-Null
+          $encoded = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GH_TOKEN"))
+          $env:GIT_CONFIG_COUNT = '1'
+          $env:GIT_CONFIG_KEY_0 = 'http.extraheader'
+          $env:GIT_CONFIG_VALUE_0 = "AUTHORIZATION: basic $encoded"
+          git -C $source init
+          if ($LASTEXITCODE -ne 0) { throw 'Could not initialize source checkout.' }
+          git -C $source remote add origin "https://github.com/$env:REPOSITORY.git"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure source remote.' }
+          git -C $source fetch --depth 1 origin $env:REF
+          if ($LASTEXITCODE -ne 0) { throw 'Could not fetch workflow source ref.' }
+          git -C $source checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Could not check out fetched source.' }
 
       - name: Install Qt 6
         uses: jurplel/install-qt-action@v4
