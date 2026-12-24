@@ -26,9 +26,8 @@ windeployqt --release build/Release/KNMiner.exe
 ```
 
 `.github/workflows/windows-build.yml` performs a Windows x64 build, runs short
-local tests (it does not mine), deploys Qt runtime files, and publishes a
-downloadable ZIP artifact. The current workflow packages the OpenSSL crypto
-runtime DLL as well.
+local tests (it does not mine), deploys Qt and OpenSSL TLS runtime files, and
+publishes a downloadable ZIP artifact.
 
 ## Current scope and known limitations
 

@@ -82,11 +82,12 @@ jobs:
           $stage = Join-Path $PWD 'portable'
           New-Item -ItemType Directory -Force $stage | Out-Null
           Copy-Item 'build/Release/KNMiner.exe' $stage
-          windeployqt --release --no-translations (Join-Path $stage 'KNMiner.exe')
+          windeployqt --release --no-translations --openssl-root "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" (Join-Path $stage 'KNMiner.exe')
           $cryptoDlls = @(Get-ChildItem "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/bin/libcrypto-*.dll")
           $sslDlls = @(Get-ChildItem "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/bin/libssl-*.dll")
           if (-not $cryptoDlls -or -not $sslDlls) { throw 'OpenSSL runtime DLLs were not found.' }
-          Copy-Item @($cryptoDlls.FullName + $sslDlls.FullName) $stage
+          Copy-Item -Path $cryptoDlls.FullName -Destination $stage
+          Copy-Item -Path $sslDlls.FullName -Destination $stage
           Compress-Archive -Path "$stage/*" -DestinationPath 'KNMiner-windows-x64.zip' -Force
 
       - name: Upload portable Windows artifact
