@@ -21,8 +21,27 @@ Vor den Aenderungen wurde ein verifiziertes lokales Backup erstellt
   je 64 Zeichen, version/bits/ntime je 8); ungueltige Nachrichten werden
   verworfen statt still fehlzuschlagen.
 
-Nicht verifiziert: GUI-Build (in der Entwicklungsumgebung kein Qt6 vorhanden),
-Windows-Build, Pool-Verbindung, akzeptierte Shares. Kein Mining ausgefuehrt.
+- Pure Logik extrahiert (`mining_logic.h`, ohne Qt): Hex-Validierung/-Konvertierung,
+  SHA-256d, Merkle-Root, ExtraNonce2-Kodierung mit Overflow-Schutz statt
+  stillem Wrap, Job-Validierung, 76-Byte-Header-Aufbau in Stratum-Byteordnung,
+  Subscribe-Validierung, Session-Zustandsautomat und Submit-Klassifizierung.
+  Neuer Unit-Test `test_mining_logic` (CTest `mining_logic`) mit unabhaengig
+  berechneten Vektoren; lokal mit `-DNDEBUG` bestanden, ebenso die drei
+  bestehenden Tests.
+- Stratum-Haertung: `mining.authorize` wird erst nach erfolgreichem
+  `mining.subscribe` gesendet (vorher beides sofort); Mining nur im Zustand
+  „autorisiert". Doppelte/unerwartete Subscribe-/Authorize-Antworten werden
+  verworfen. Fehlerantworten (`error`) bei Subscribe/Authorize/Submit werden
+  ausgewertet und protokolliert; ein Share zaehlt nur mit `result=true` ohne
+  Fehler als akzeptiert, Fehler/ungueltige Ergebnisse als abgelehnt.
+  Kaputte JSON-Nachrichten und unbekannte Pool-Nachrichten werden verworfen
+  bzw. ignoriert und protokolliert statt still fehlzuschlagen.
+  `mining.notify` prueft zusaetzlich Typen (job_id String, Branches Array aus
+  Strings, clean_jobs Bool).
+
+Nicht verifiziert: GUI-Build lokal (in der Entwicklungsumgebung kein Qt6
+vorhanden; Windows-CI prueft den Build), Pool-Verbindung, akzeptierte
+Shares. Kein Mining ausgefuehrt.
 
 ## v0.7
 

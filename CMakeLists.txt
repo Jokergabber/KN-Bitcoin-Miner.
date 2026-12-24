@@ -24,6 +24,10 @@ if(BUILD_TESTING)
     target_link_libraries(test_sha256d PRIVATE knminer_core)
     add_test(NAME sha256d_and_nonce_order COMMAND test_sha256d)
 
+    add_executable(test_mining_logic test_mining_logic.cpp)
+    target_link_libraries(test_mining_logic PRIVATE knminer_core)
+    add_test(NAME mining_logic COMMAND test_mining_logic)
+
     add_executable(test_thermal test_thermal.cpp)
     add_test(NAME thermal_guard COMMAND test_thermal)
 endif()
