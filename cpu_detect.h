@@ -20,6 +20,9 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
+#ifndef NOMINMAX
+#define NOMINMAX  // windows.h min/max macros would break std::min/std::max
+#endif
 #include <windows.h>
 #include <vector>
 #elif defined(__linux__)

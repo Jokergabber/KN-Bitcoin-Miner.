@@ -2,9 +2,9 @@
 #include "thermal.h"
 #include "mining_logic.h"
 #include "app_logic.h"
-#include "cpu_detect.h"
 #include "stats_logic.h"
 #include "gpu_opencl.h"
+#include "cpu_detect.h"
 #include <chrono>
 #include <algorithm>
 #include <cmath>
