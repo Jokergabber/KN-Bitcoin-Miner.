@@ -1,0 +1,209 @@
+# Changelog
+
+## 1.0.0 (2026-12-24, Etappe 10)
+
+- Version 1.0.0-rc1 -> **1.0.0** (GUI, EXE-Versionsinfo, CMake,
+  README) auf Kevins Freigabe („Okay bring es zuende"). Merge von
+  PR #1 (`dev/v0.8-stabilitaet` -> `main`) nach grüner Windows-CI.
+- `RELEASE-NOTES-v1.0.0.md` finalisiert, `RELEASE-CHECKLISTE.md`
+  auf den Abschlussstand gebracht.
+- **Ehrlich offen:** Es wurde weiterhin **nicht** gegen einen
+  echten Pool gemint; akzeptierte Shares sind nur gegen den
+  lokalen Stratum-Mock belegt. Der praktische Pool-Test braucht
+  Kevins Pool-/Wallet-Daten. GPU auf echter Hardware ungetestet.
+  Keine Gewinnversprechen (CPU/GPU vs. ASIC).
+
+## Unreleased (v1.0.0-rc1 Release-Kandidat, Etappe 9)
+
+- Wallet-Validierung als pure Logik (`wallet_logic.h`,
+  `test_wallet_logic`): Base58Check (P2PKH/P2SH, Mainnet/Testnet)
+  und Bech32/Bech32m (SegWit v0, Taproot v1) mit echten
+  Prüfsummen und bekannten Testvektoren. Private Schlüssel
+  (WIF, xprv, rohes Hex, Seed-Phrase) werden erkannt, abgelehnt
+  und nie gespeichert. Worker = Wallet + optional `.Workername`
+  wird zusammengesetzt und geprüft; GUI warnt bei ungültiger
+  Adresse und blockiert den Start, reines Pool-Konto
+  (`account.worker`) nur mit ausdrücklicher Bestätigung.
+- Ersteinrichtung deutsch: geführter Dialog Pool/Wallet/Worker
+  mit Validierung (erscheint automatisch, wenn nichts
+  konfiguriert ist), klarer Hinweis, dass Mining nie automatisch
+  startet, plus Stromkosten-/ASIC-Realität ohne Gewinnversprechen.
+  Jeder Start braucht zusätzlich eine ausdrückliche Bestätigung
+  mit Pool, Worker und Stromkosten.
+- GPU-Shares verdrahtet: GPU-Worker (OpenCL-Scan-Batch, eigener
+  ExtraNonce2-Bereich) läuft nur nach expliziter Aktivierung,
+  bestandenem Selbsttest auf dem Gerät und frischem
+  GPU-Temperaturwert (LibreHardwareMonitor, fail-closed);
+  Einreichung über denselben Submit-Pfad mit denselben Guards wie
+  die CPU plus GPU-Freigabe. Mock-Test um GPU-Submit-Pfad
+  erweitert (Host-Referenz statt echter GPU, ehrlich markiert).
+  Kernel wird je Batch neu kompiliert; auf echter GPU-Hardware
+  noch ungetestet.
+- Version ehrlich als **1.0.0-rc1 (Release-Kandidat – echter
+  Pool-Test ausstehend)** in GUI/EXE/CMake gekennzeichnet;
+  `RELEASE-CHECKLISTE.md` mit getesteten Punkten, Blockern
+  (echter Pool-Test, Merge, Tag/Release, `workflows`-
+  Berechtigung) und Release-Notes-Entwurf. Keine v1.0-Behauptung
+  ohne praktischen Pool-Test.
+
+
+## Unreleased (v0.9.5 QA/Sicherheit/Paketierung, Etappe 8)
+
+- QA/Sicherheits-Review der kritischen Pfade, gefundene Punkte behoben:
+  Pool-Zeilen jetzt längenbegrenzt (64 KiB, sonst Trennung/Failover
+  statt unbegrenztem Puffer), JSON-ID/Parameter/Methodenname validiert,
+  Difficulty-Bereich begrenzt, Job-Felder längenbegrenzt
+  (job_id/coinbase/Merkle-Branches), offene Submit-Anfragen begrenzt,
+  Submit-ID-Overflow behoben, Difficulty wird bei Poolwechsel
+  zurückgesetzt, Einstellungen/Statistik/Sensor-Ausgabe größenbegrenzt,
+  Host/Worker/Poolname mit Steuerzeichen werden verworfen.
+- TLS explizit: Zertifikatsprüfung (VerifyPeer), TLS 1.2+, TLS-Fehler
+  werden protokolliert und die Verbindung getrennt (nie ignoriert).
+- Fehlerlog in GUI (max. 500 Zeilen) und Datei `knminer.log`
+  (rotierend, ca. 1 MiB + eine alte Datei), mit Zeitstempel,
+  Steuerzeichen-Bereinigung und Passwort-Redaktion.
+- Einstellungen exportieren/importieren (validiert, Import mit
+  Passwort wird abgelehnt, Passwort wird nie exportiert) und
+  Standardwerte wiederherstellen.
+- Benchmark-Thread wird nicht mehr detached gestartet (sauberer
+  Shutdown, kein Zugriff auf zerstörte GUI).
+- Lokaler Stratum-Mock-Test (`test_stratum_mock`, nur 127.0.0.1, kein
+  echter Pool, kein echtes Mining): Subscribe/Authorize/
+  set_difficulty/Notify/Submit, Mock verifiziert die Share per
+  SHA-256d gegen das Target und akzeptiert nur die gültige;
+  ungültige Share wird abgelehnt. Plus QA-/Fuzz-Tests
+  (`test_qa_logic`) für Parser, Log-Redaktion und Import.
+- Paketierung: Version 0.9.5 in GUI, EXE-Versionsinfo und CMake;
+  `scripts/package-windows.ps1` erzeugt die portable ZIP mit
+  README/CHANGELOG, `SHA256SUMS.txt` (Prüfsummen aller Dateien) und
+  TLS-Plugin-/OpenSSL-Prüfung. Die gleiche Änderung am CI-Workflow
+  ist lokal vorbereitet, konnte aber nicht gepusht werden: Der
+  GitHub-App fehlt die `workflows`-Berechtigung (403). Bis dahin
+  erzeugt die CI die ZIP wie bisher ohne Prüfsummen-Datei.
+- README komplett auf Deutsch (Installation, Pool/Wallet,
+  Sicherheit, ehrliche Grenzen CPU/GPU vs. ASIC).
+
+## Unreleased (v0.9 in Entwicklung, Zweig `dev/v0.8-stabilitaet`, PR #1 offen)
+
+Basis: `fix/sha256d-target-windows-ci` @ `da993d7` (v0.7-Stand + Windows-CI).
+Vor den Aenderungen wurde ein verifiziertes lokales Backup erstellt
+(Mirror + Git-Bundle + ZIPs + SHA256, Wiederherstellung getestet).
+
+- Tests: `assert()` durch explizite `CHECK`-Pruefungen ersetzt. Grund:
+  `assert` wird im Release-Build (NDEBUG, Windows-CI) herauskompiliert, die
+  Tests liefen dort leer durch. Zusaetzliche Grenzfaelle (scan-Kapazitaet,
+  nullptr, count=0; Thermal NaN-Grenze, >120 °C). Lokal mit `-DNDEBUG`
+  ausgefuehrt und per Mutanten-Test verifiziert (Fehler => Exit 1).
+- Stratum-Submit-Guard: Ein Share wird nur gesendet, wenn die Sitzung
+  angefordert und autorisiert ist, der Temperatur-Sensor frisch/sicher meldet,
+  der Socket verbunden ist und der Job noch der aktuelle ist. Sonst wird der
+  Share als veraltet/verworfen gezaehlt statt gesendet.
+- `mining.set_difficulty`: Wert wird validiert (endlich, > 0) und die Worker
+  werden mit dem neuen Target neu gestartet.
+- `mining.notify`: Hex-Laengen werden geprueft (prevhash und Merkle-Branches
+  je 64 Zeichen, version/bits/ntime je 8); ungueltige Nachrichten werden
+  verworfen statt still fehlzuschlagen.
+
+- Pure Logik extrahiert (`mining_logic.h`, ohne Qt): Hex-Validierung/-Konvertierung,
+  SHA-256d, Merkle-Root, ExtraNonce2-Kodierung mit Overflow-Schutz statt
+  stillem Wrap, Job-Validierung, 76-Byte-Header-Aufbau in Stratum-Byteordnung,
+  Subscribe-Validierung, Session-Zustandsautomat und Submit-Klassifizierung.
+  Neuer Unit-Test `test_mining_logic` (CTest `mining_logic`) mit unabhaengig
+  berechneten Vektoren; lokal mit `-DNDEBUG` bestanden, ebenso die drei
+  bestehenden Tests.
+- Stratum-Haertung: `mining.authorize` wird erst nach erfolgreichem
+  `mining.subscribe` gesendet (vorher beides sofort); Mining nur im Zustand
+  „autorisiert". Doppelte/unerwartete Subscribe-/Authorize-Antworten werden
+  verworfen. Fehlerantworten (`error`) bei Subscribe/Authorize/Submit werden
+  ausgewertet und protokolliert; ein Share zaehlt nur mit `result=true` ohne
+  Fehler als akzeptiert, Fehler/ungueltige Ergebnisse als abgelehnt.
+  Kaputte JSON-Nachrichten und unbekannte Pool-Nachrichten werden verworfen
+  bzw. ignoriert und protokolliert statt still fehlzuschlagen.
+  `mining.notify` prueft zusaetzlich Typen (job_id String, Branches Array aus
+  Strings, clean_jobs Bool).
+
+- Etappe 4: Einstellungen werden dauerhaft gespeichert/geladen (Pool, Worker,
+  Threads/Profil, TLS, Reconnect, Temperaturgrenze, Leistung/Strompreis) mit
+  Validierung und sicheren Defaults; das Pool-Passwort wird nicht gespeichert.
+  Pure Logik in `app_logic.h` (ohne Qt) mit Unit-Tests: Settings-Roundtrip,
+  ungueltige Werte, fehlende Datei, Reconnect-Backoff (1 s bis max. 64 s),
+  Thermal-Entscheidung (veraltete Sensordaten = fail-closed) und
+  Statistik-Grundlage (akzeptiert/abgelehnt/veraltet, Durchschnitts-Hashrate,
+  Laufzeit in der GUI). Reconnect nutzt jetzt die getestete Backoff-Funktion,
+  der Temperatur-Guard die getestete Stale-Pruefung.
+
+- Etappe 5: Mehrere Pool-Profile (Name, Host, Port, TLS, Worker, Prioritaet,
+  Aktiv-Flag) in den Einstellungen, abwaertskompatibel zum Etappe-4-Format
+  (alte Einzelpool-Datei wird zu „Pool 1"); Validierung verwirft ungueltige
+  Profile und doppelte Namen, Passwoerter werden weiterhin nicht gespeichert.
+  Failover als pure Zustandsmaschine (`PoolFailover` in `app_logic.h`, ohne
+  Qt): Bei Verbindungs-/Autorisierungsfehler, Timeout (15 s ohne
+  Autorisierung) oder Verbindungsabbruch geht es mit Backoff zum naechsten
+  aktivierten Pool nach Prioritaet, Rueckkehr zum Hauptpool nach
+  konfigurierbarer Zeit (Standard 10 Min, 0 = nie); jeder Poolwechsel erhoeht
+  die Session-Generation, Shares der alten Sitzung zaehlen als veraltet.
+  GUI: Profil-Auswahl, Pool hinzufuegen/entfernen, Anzeige des aktiven Pools.
+  Neuer Unit-Test `test_pool_logic` (CTest `pool_logic`); lokal mit
+  `-DNDEBUG` alle 6 Tests bestanden. Kein praktischer Pool-/Failover-Test
+  gegen echte Pools.
+
+- Etappe 6 (v0.9-Start): CPU-Erkennung (Hersteller/Modell, physische und
+  logische Kerne, Befehlssaetze inkl. SHA-NI/AVX2; Windows per CPUID +
+  GetLogicalProcessorInformationEx, Linux per /proc/cpuinfo, pure
+  Auswertungslogik in `hardware_logic.h`/`cpu_detect.h` mit Unit-Tests).
+  Ehrlich: Es gibt keinen eigenen SHA-NI-Codepfad; der Scanner nutzt
+  OpenSSL EVP, das intern Hardwarebeschleunigung waehlen kann.
+  Benchmark-Modus in der GUI: zeitlich begrenzter lokaler SHA-256d-Test
+  ohne Pool (ausdruecklich kein Mining), 1 Thread vs. gewaehlte
+  Thread-Anzahl, Ergebnis in MH/s mit Skalierung, bestes Ergebnis wird in
+  den Einstellungen gespeichert. Leistungsprofile steuern jetzt Threads
+  UND ein CPU-Duty-Limit (Energiesparen 1 Thread/50 %, Ausgewogen halbe
+  Threads/75 %, Leistung alle/100 %, Manuell einstellbar); nahe der
+  Temperaturgrenze wird die Duty stufenweise reduziert (75/50/25 %),
+  unsichere Sensorwerte bleiben fail-closed. Dashboard-Grundlage
+  (deutsch, Dark Mode): Hashrate aktuell/Durchschnitt/Maximum, Laufzeit,
+  Verbindungsstatus, aktiver Pool, Shares, CPU-Info und aktives CPU-Limit.
+  Neuer Unit-Test `test_hardware_logic`; lokal mit `-DNDEBUG` alle
+  7 Tests bestanden. Benchmark-Werte sind nur die jeweils gemessenen
+  Werte des Rechners, keine versprochenen Hashraten.
+
+
+- Etappe 7 (v0.9 weiter): GPU-Erkennung ueber dynamisch geladenes OpenCL
+  (kein hartes Linken, App startet auch ohne OpenCL/GPU, CPU-Fallback
+  immer): Plattformen/Geraete mit Name, Hersteller, Speicher, Compute
+  Units und OpenCL-Version in der GUI. OpenCL-SHA-256d-Kernel als Quelle
+  plus Host-Referenz derselben Logik (`gpu_logic.h`), gegen OpenSSL und
+  den CPU-Scanner mit Testvektoren verifiziert (inkl. Genesis-Header);
+  auf echter GPU ist der Kernel damit noch NICHT praktisch getestet.
+  GPU-Selbsttest in der GUI kompiliert den Kernel auf dem Geraet und
+  prueft das Ergebnis gegen die Referenz (lokal, kein Mining).
+  GPU-Mining ist standardmaessig AUS, separat aktivierbar, mit
+  Temperatur-/Lastgrenzen als getesteter fail-closed Logik; ohne
+  bestandenen Selbsttest und frischen GPU-Temperaturwert bleibt die GPU
+  aus, GPU-Shares werden in dieser Etappe noch nicht eingereicht.
+  Hashrate-Verlauf als Ringpuffer (pure Logik + Tests) mit
+  Verlaufsgraph im Dashboard (Qt-Zeichnen, keine neue Abhaengigkeit).
+  Finanzen ehrlich: Stromkosten pro Tag/Monat aus Leistung und Preis,
+  theoretische Ertragsschaetzung nur mit eingetragener
+  Netzwerk-Difficulty/Blockbelohnung (EUR nur mit eingetragenem
+  BTC-Preis), klar als Schaetzung ohne Gewinn-/Auszahlungsversprechen
+  gekennzeichnet; unbekannte Werte ergeben keine Schaetzung.
+  Statistik wird lokal persistiert (Shares, Hashes, Laufzeit,
+  Sitzungen, Benchmark-Bestwert, keine Zugangsdaten) und kann als
+  CSV/JSON exportiert werden. Neue Unit-Tests `test_gpu_logic` und
+  `test_stats_logic`; lokal mit `-DNDEBUG` alle 9 Tests bestanden.
+  In der Entwicklungsumgebung wurde die OpenCL-Bibliothek geladen, aber
+  keine GPU-Plattform gefunden (sauberer Fallback, keine GPU-Aussage).
+
+Nicht verifiziert: GUI-Build lokal (in der Entwicklungsumgebung kein Qt6
+vorhanden; Windows-CI prueft den Build), Pool-Verbindung, akzeptierte
+Shares. Kein Mining ausgefuehrt.
+
+## v0.7
+
+- CPU-only Stratum-V1-Prototyp (Qt6-GUI, SHA-256d-Scanner, Temperatur-Guard,
+  TLS, Reconnect, Leistungsprofile als Thread-Anzahl, Stromkosten-Schaetzung).
+- SHA-256d-Target-Vergleich in korrekter Byte-Reihenfolge, Nonce-Grenze bei
+  `UINT32_MAX`, Genesis-Testvektor.
+- Windows-GitHub-Actions-Build mit Qt/OpenSSL-Deployment und ZIP-Artefakt
+  `KNMiner-windows-x64`.

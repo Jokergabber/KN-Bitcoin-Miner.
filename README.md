@@ -1,1 +1,113 @@
-# KN-Bitcoin-Miner.
+# KN Bitcoin Miner
+
+Version **1.0.0**. Ehrlich dazu: Der praktische Pool-Test gegen
+einen echten Pool steht noch aus (siehe `RELEASE-CHECKLISTE.md`);
+belegt ist der Ablauf gegen einen lokalen Stratum-Mock. C++20/Qt6/OpenSSL,
+Windows 10/11 x64. Stratum-V1-CPU-Mining mit Pool-Profilen/Failover,
+TLS, Temperatur-Sicherheitsstopp (fail-closed), Statistik, Benchmark
+und experimenteller OpenCL-GPU-Erkennung/Selbsttest.
+
+## Ehrliche Grenzen (bitte lesen)
+
+- **Kein Gewinnversprechen.** CPU- und GPU-Mining sind gegenüber
+  ASIC-Minern wirtschaftlich weit unterlegen. Stromkosten können jede
+  Auszahlung übersteigen; der Ertrag kann null sein.
+- **Noch kein praktischer Pool-Test:** Der Stratum-Ablauf ist gegen
+  einen lokalen Mock-Server und mit Unit-Tests geprüft, aber noch
+  nicht gegen einen echten Pool mit akzeptierten Shares belegt.
+  Dieser praktische Nachweis steht noch aus.
+- **GPU:** OpenCL-Erkennung, Kernel-Selbsttest und GPU-Shares sind
+  verdrahtet, GPU-Mining ist aber standardmäßig **aus** und bleibt
+  ohne explizite Aktivierung, bestandenen Selbsttest auf dem Gerät
+  und frischen GPU-Temperaturwert deaktiviert (fail-closed, CPU ist
+  der Fallback). Auf echter GPU-Hardware noch ungetestet, keine
+  Kompatibilitätszusage für bestimmte Grafikkarten.
+- Finanzanzeigen sind Schätzungen aus deinen Eingaben
+  (Leistung/Strompreis, optional Difficulty/BTC-Preis), keine
+  Auszahlungs- oder Ertragszusage. Unbekannte Werte werden als
+  unbekannt gezeigt statt erfunden.
+- Kein Solo-Mining, kein Stratum V2, keine Payout-API.
+
+## Installation (Windows, portable)
+
+1. `KNMiner-windows-x64.zip` aus dem GitHub-Actions-Artefakt
+   herunterladen und in einen Ordner entpacken (keine Installation,
+   kein Autostart, keine versteckten Prozesse).
+2. Optional Integrität prüfen: In der ZIP liegt `SHA256SUMS.txt`
+   mit SHA256-Prüfsummen aller enthaltenen Dateien, z. B. in
+   PowerShell: `Get-FileHash .\KNMiner.exe -Algorithm SHA256`.
+3. `KNMiner.exe` starten. Qt-, OpenSSL- und TLS-Laufzeitdateien
+   liegen im selben Ordner; nichts muss systemweit installiert
+   werden.
+4. Für den CPU-Temperatursensor muss LibreHardwareMonitor laufen.
+   Ohne frischen, plausiblen Temperaturwert bleibt Mining blockiert
+   (fail-closed) – das ist Absicht.
+
+## Pool und Wallet einrichten
+
+1. Pool-Profil anlegen: Host, Port und TLS nach den Angaben deines
+   Pools. TLS nur deaktivieren, wenn der Pool kein TLS anbietet –
+   ohne TLS sind Worker/Passwort im Klartext unterwegs.
+2. Als Worker deine **öffentliche** BTC-Empfangsadresse bzw. den vom
+   Pool vorgegebenen Worker-Namen eintragen. **Niemals** private
+   Schlüssel oder Seed-Phrasen eingeben – die App fragt nie danach.
+3. Pool-Passwort eintragen (oft einfach `x`). Es wird **nicht**
+   gespeichert, nicht exportiert und nicht ins Fehlerlog geschrieben;
+   nach einem Neustart muss es ggf. erneut eingegeben werden.
+4. Optional weitere Pool-Profile als Failover anlegen (Reihenfolge =
+   Priorität). Bei Ausfall wechselt die App mit Wartezeit zum
+   nächsten Pool und kehrt später zum Hauptpool zurück.
+5. Mining startet ausschließlich per Klick auf **Mining starten**
+   und nur mit sicherem Temperaturwert. Kein automatischer Start.
+
+## Einstellungen, Statistik, Fehlerlog
+
+- Einstellungen (ohne Passwort) liegen im App-Config-Verzeichnis
+  (`settings.txt`), Statistik in `statistics.txt`, das Fehlerlog in
+  `knminer.log` (rotierend, max. ca. 1 MiB plus eine alte Datei,
+  Passwort wird redigiert).
+- Einstellungen lassen sich exportieren/importieren (Import wird
+  validiert; Dateien mit Passwort werden abgelehnt) und auf
+  Standardwerte zurücksetzen.
+- Statistik-Export als CSV/JSON über die Dashboard-Schaltflächen.
+
+## Sicherheit
+
+- TLS mit Zertifikatsprüfung (VerifyPeer, TLS 1.2+); Zertifikatsfehler
+  werden **nicht** ignoriert, die Verbindung wird getrennt.
+- Pool-Nachrichten sind längenbegrenzt und werden validiert
+  (Job-Felder, Difficulty, Session-Reihenfolge); kaputte oder
+  überlange Nachrichten werden verworfen bzw. führen zum Failover.
+- Temperaturgrenzen mit Sicherheitsstopp; veraltete/fehlende
+  Sensordaten stoppen das Mining.
+- Keine Umgehung von Sicherheitssoftware, kein Autostart, keine
+  versteckten Hintergrundprozesse.
+
+## Aus dem Quellcode bauen (Windows)
+
+Visual Studio 2022 (C++), CMake, Qt 6 (MSVC 2022 64-bit) und OpenSSL
+installieren, dann in einer passenden Entwickler-PowerShell:
+
+```powershell
+cmake -S . -B build -DBUILD_TESTING=ON
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+windeployqt --release build/Release/KNMiner.exe
+```
+
+Die Tests minen nicht und verbinden sich mit keinem echten Pool;
+der Stratum-Mock-Test läuft nur gegen `127.0.0.1`.
+`.github/workflows/windows-build.yml` baut die portable Windows-x64-
+Version, führt die Tests aus und erzeugt die ZIP als Artefakt.
+Die erweiterte Paketierung mit `SHA256SUMS.txt` liegt als
+`scripts/package-windows.ps1` bei; die Übernahme in den
+CI-Workflow ist vorbereitet, braucht aber die
+`workflows`-Berechtigung der GitHub-App (Stand Etappe 8 offen).
+
+## Entwicklung
+
+Versionen: v0.8 Stabilität, v0.9 Leistung/Hardware/GUI,
+v0.9.5 QA/Sicherheit/Paketierung, v1.0.0-rc1 Release-Kandidat
+(Etappe 9), v1.0.0 (Etappe 10, Merge nach Kevins Freigabe;
+praktischer Pool-Test weiterhin offen). Siehe `CHANGELOG.md`,
+`RELEASE-CHECKLISTE.md` und `RELEASE-NOTES-v1.0.0.md`.

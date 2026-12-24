@@ -1,0 +1,99 @@
+name: Windows build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Fetch source into runner temp
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REF: ${{ github.ref }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = Join-Path $env:RUNNER_TEMP 'KNMiner-source'
+          New-Item -ItemType Directory -Force -Path $source | Out-Null
+          $encoded = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GH_TOKEN"))
+          $env:GIT_CONFIG_COUNT = '1'
+          $env:GIT_CONFIG_KEY_0 = 'http.extraheader'
+          $env:GIT_CONFIG_VALUE_0 = "AUTHORIZATION: basic $encoded"
+          git -C $source init
+          if ($LASTEXITCODE -ne 0) { throw 'Could not initialize source checkout.' }
+          git -C $source remote add origin "https://github.com/$env:REPOSITORY.git"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure source remote.' }
+          git -C $source fetch --depth 1 origin $env:REF
+          if ($LASTEXITCODE -ne 0) { throw 'Could not fetch workflow source ref.' }
+          git -C $source checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Could not check out fetched source.' }
+          Remove-Item Env:GIT_CONFIG_COUNT, Env:GIT_CONFIG_KEY_0, Env:GIT_CONFIG_VALUE_0
+
+      - name: Install Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          dir: ${{ github.workspace }}/../../_temp/Qt
+          version: 6.8.3
+          arch: win64_msvc2022_64
+          cache: true
+
+      - name: Install OpenSSL
+        shell: pwsh
+        working-directory: ${{ runner.temp }}/KNMiner-source
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vcpkgRoot = $env:VCPKG_INSTALLATION_ROOT
+          if (-not $vcpkgRoot) { throw 'VCPKG_INSTALLATION_ROOT is not set on this runner.' }
+          & (Join-Path $vcpkgRoot 'vcpkg.exe') install openssl:x64-windows
+
+      - name: Configure CMake
+        shell: pwsh
+        working-directory: ${{ runner.temp }}/KNMiner-source
+        run: >-
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DBUILD_TESTING=ON
+          -DOPENSSL_ROOT_DIR="$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows"
+
+      - name: Build
+        shell: pwsh
+        working-directory: ${{ runner.temp }}/KNMiner-source
+        run: cmake --build build --config Release --parallel
+
+      - name: Run bounded tests
+        shell: pwsh
+        working-directory: ${{ runner.temp }}/KNMiner-source
+        run: ctest --test-dir build -C Release --output-on-failure --timeout 30
+
+      - name: Assemble portable package
+        shell: pwsh
+        working-directory: ${{ runner.temp }}/KNMiner-source
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $PWD 'portable'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item 'build/Release/KNMiner.exe' $stage
+          windeployqt --release --no-translations --openssl-root "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" (Join-Path $stage 'KNMiner.exe')
+          $cryptoDlls = @(Get-ChildItem "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/bin/libcrypto-*.dll")
+          $sslDlls = @(Get-ChildItem "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/bin/libssl-*.dll")
+          if (-not $cryptoDlls -or -not $sslDlls) { throw 'OpenSSL runtime DLLs were not found.' }
+          Copy-Item -Path $cryptoDlls.FullName -Destination $stage
+          Copy-Item -Path $sslDlls.FullName -Destination $stage
+          Compress-Archive -Path "$stage/*" -DestinationPath 'KNMiner-windows-x64.zip' -Force
+
+      - name: Upload portable Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KNMiner-windows-x64
+          path: ${{ runner.temp }}/KNMiner-source/KNMiner-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
