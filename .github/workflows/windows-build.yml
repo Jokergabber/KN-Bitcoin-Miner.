@@ -36,13 +36,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Could not fetch workflow source ref.' }
           git -C $source checkout --detach FETCH_HEAD
           if ($LASTEXITCODE -ne 0) { throw 'Could not check out fetched source.' }
+          Remove-Item Env:GIT_CONFIG_COUNT, Env:GIT_CONFIG_KEY_0, Env:GIT_CONFIG_VALUE_0
 
       - name: Install Qt 6
         uses: jurplel/install-qt-action@v4
         with:
+          dir: ${{ github.workspace }}/../../_temp/Qt
           version: 6.8.3
           arch: win64_msvc2022_64
-          modules: qtbase
           cache: true
 
       - name: Install OpenSSL
