@@ -44,6 +44,12 @@ struct Settings {
     int cpuLimitPercent = 100;       // duty limit for manual profile
     double benchmarkMhPerSec = 0.0;  // last measured local benchmark (0 = none)
     int benchmarkThreads = 0;
+    bool gpuEnabled = false;         // GPU mining opt-in, default OFF
+    int gpuTempLimitC = 80;          // GPU stop temperature
+    int gpuLoadPercent = 100;        // GPU batch duty limit 10..100
+    double networkDifficulty = 0.0;  // 0 = unknown -> no yield estimate
+    double blockRewardBtc = 3.125;   // user-editable assumption for estimates
+    double btcPriceEur = 0.0;        // 0 = unknown -> no EUR estimate
 };
 
 // --- pool profiles ----------------------------------------------------------
@@ -117,6 +123,19 @@ inline Settings sanitized(Settings s, int maxThreads) {
         s.benchmarkMhPerSec = 0.0;
     if (s.benchmarkThreads < 0 || s.benchmarkThreads > 1024)
         s.benchmarkThreads = 0;
+    if (s.gpuTempLimitC < 40 || s.gpuTempLimitC > 110)
+        s.gpuTempLimitC = d.gpuTempLimitC;
+    if (s.gpuLoadPercent < 10 || s.gpuLoadPercent > 100)
+        s.gpuLoadPercent = d.gpuLoadPercent;
+    if (!std::isfinite(s.networkDifficulty) || s.networkDifficulty < 0 ||
+        s.networkDifficulty > 1e18)
+        s.networkDifficulty = 0.0;
+    if (!std::isfinite(s.blockRewardBtc) || s.blockRewardBtc <= 0 ||
+        s.blockRewardBtc > 50)
+        s.blockRewardBtc = d.blockRewardBtc;
+    if (!std::isfinite(s.btcPriceEur) || s.btcPriceEur < 0 ||
+        s.btcPriceEur > 1e9)
+        s.btcPriceEur = 0.0;
     s.pools = sanitizedPools(s.pools);
     if (s.pools.empty() && !s.host.empty()) {
         // Legacy single-pool settings become the primary profile.
@@ -217,6 +236,12 @@ inline std::string serializeSettings(const Settings& s) {
     out += "cpuLimitPercent=" + std::to_string(s.cpuLimitPercent) + "\n";
     out += "benchmarkMhPerSec=" + std::to_string(s.benchmarkMhPerSec) + "\n";
     out += "benchmarkThreads=" + std::to_string(s.benchmarkThreads) + "\n";
+    out += std::string("gpuEnabled=") + (s.gpuEnabled ? "1" : "0") + "\n";
+    out += "gpuTempLimitC=" + std::to_string(s.gpuTempLimitC) + "\n";
+    out += "gpuLoadPercent=" + std::to_string(s.gpuLoadPercent) + "\n";
+    out += "networkDifficulty=" + std::to_string(s.networkDifficulty) + "\n";
+    out += "blockRewardBtc=" + std::to_string(s.blockRewardBtc) + "\n";
+    out += "btcPriceEur=" + std::to_string(s.btcPriceEur) + "\n";
     out += "pool.count=" + std::to_string(s.pools.size()) + "\n";
     for (size_t i = 0; i < s.pools.size(); ++i) {
         const PoolProfile& p = s.pools[i];
@@ -276,6 +301,18 @@ inline Settings parseSettings(std::string_view text, int maxThreads) {
             s.benchmarkMhPerSec = dv;
         else if (key == "benchmarkThreads" && detail::parseInt(value, iv))
             s.benchmarkThreads = iv;
+        else if (key == "gpuEnabled" && (value == "0" || value == "1"))
+            s.gpuEnabled = value == "1";
+        else if (key == "gpuTempLimitC" && detail::parseInt(value, iv))
+            s.gpuTempLimitC = iv;
+        else if (key == "gpuLoadPercent" && detail::parseInt(value, iv))
+            s.gpuLoadPercent = iv;
+        else if (key == "networkDifficulty" && detail::parseDouble(value, dv))
+            s.networkDifficulty = dv;
+        else if (key == "blockRewardBtc" && detail::parseDouble(value, dv))
+            s.blockRewardBtc = dv;
+        else if (key == "btcPriceEur" && detail::parseDouble(value, dv))
+            s.btcPriceEur = dv;
         else if (key == "pool.count" && detail::parseInt(value, iv))
             poolCount = iv;
         else if (key.rfind("pool.", 0) == 0) {

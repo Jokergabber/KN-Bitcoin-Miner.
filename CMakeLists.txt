@@ -12,7 +12,9 @@ target_link_libraries(knminer_core PUBLIC OpenSSL::Crypto)
 target_include_directories(knminer_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 
 qt_add_executable(KNMiner WIN32 main.cpp)
-target_link_libraries(KNMiner PRIVATE knminer_core Qt6::Widgets Qt6::Network)
+# OpenCL is loaded dynamically at runtime (gpu_opencl.h), never linked,
+# so the app also starts without a GPU/OpenCL driver. Only dl is needed.
+target_link_libraries(KNMiner PRIVATE knminer_core Qt6::Widgets Qt6::Network ${CMAKE_DL_LIBS})
 
 include(CTest)
 if(BUILD_TESTING)
@@ -36,6 +38,13 @@ if(BUILD_TESTING)
 
     add_executable(test_hardware_logic test_hardware_logic.cpp)
     add_test(NAME hardware_logic COMMAND test_hardware_logic)
+
+    add_executable(test_gpu_logic test_gpu_logic.cpp)
+    target_link_libraries(test_gpu_logic PRIVATE knminer_core ${CMAKE_DL_LIBS})
+    add_test(NAME gpu_logic COMMAND test_gpu_logic)
+
+    add_executable(test_stats_logic test_stats_logic.cpp)
+    add_test(NAME stats_logic COMMAND test_stats_logic)
 
     add_executable(test_thermal test_thermal.cpp)
     add_test(NAME thermal_guard COMMAND test_thermal)

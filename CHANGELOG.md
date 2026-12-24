@@ -84,6 +84,34 @@ Vor den Aenderungen wurde ein verifiziertes lokales Backup erstellt
   7 Tests bestanden. Benchmark-Werte sind nur die jeweils gemessenen
   Werte des Rechners, keine versprochenen Hashraten.
 
+
+- Etappe 7 (v0.9 weiter): GPU-Erkennung ueber dynamisch geladenes OpenCL
+  (kein hartes Linken, App startet auch ohne OpenCL/GPU, CPU-Fallback
+  immer): Plattformen/Geraete mit Name, Hersteller, Speicher, Compute
+  Units und OpenCL-Version in der GUI. OpenCL-SHA-256d-Kernel als Quelle
+  plus Host-Referenz derselben Logik (`gpu_logic.h`), gegen OpenSSL und
+  den CPU-Scanner mit Testvektoren verifiziert (inkl. Genesis-Header);
+  auf echter GPU ist der Kernel damit noch NICHT praktisch getestet.
+  GPU-Selbsttest in der GUI kompiliert den Kernel auf dem Geraet und
+  prueft das Ergebnis gegen die Referenz (lokal, kein Mining).
+  GPU-Mining ist standardmaessig AUS, separat aktivierbar, mit
+  Temperatur-/Lastgrenzen als getesteter fail-closed Logik; ohne
+  bestandenen Selbsttest und frischen GPU-Temperaturwert bleibt die GPU
+  aus, GPU-Shares werden in dieser Etappe noch nicht eingereicht.
+  Hashrate-Verlauf als Ringpuffer (pure Logik + Tests) mit
+  Verlaufsgraph im Dashboard (Qt-Zeichnen, keine neue Abhaengigkeit).
+  Finanzen ehrlich: Stromkosten pro Tag/Monat aus Leistung und Preis,
+  theoretische Ertragsschaetzung nur mit eingetragener
+  Netzwerk-Difficulty/Blockbelohnung (EUR nur mit eingetragenem
+  BTC-Preis), klar als Schaetzung ohne Gewinn-/Auszahlungsversprechen
+  gekennzeichnet; unbekannte Werte ergeben keine Schaetzung.
+  Statistik wird lokal persistiert (Shares, Hashes, Laufzeit,
+  Sitzungen, Benchmark-Bestwert, keine Zugangsdaten) und kann als
+  CSV/JSON exportiert werden. Neue Unit-Tests `test_gpu_logic` und
+  `test_stats_logic`; lokal mit `-DNDEBUG` alle 9 Tests bestanden.
+  In der Entwicklungsumgebung wurde die OpenCL-Bibliothek geladen, aber
+  keine GPU-Plattform gefunden (sauberer Fallback, keine GPU-Aussage).
+
 Nicht verifiziert: GUI-Build lokal (in der Entwicklungsumgebung kein Qt6
 vorhanden; Windows-CI prueft den Build), Pool-Verbindung, akzeptierte
 Shares. Kein Mining ausgefuehrt.
