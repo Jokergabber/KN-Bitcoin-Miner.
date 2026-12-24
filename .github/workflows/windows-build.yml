@@ -1,0 +1,70 @@
+name: Windows build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.8.3
+          arch: win64_msvc2022_64
+          modules: qtbase
+          cache: true
+
+      - name: Install OpenSSL
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vcpkgRoot = $env:VCPKG_INSTALLATION_ROOT
+          if (-not $vcpkgRoot) { throw 'VCPKG_INSTALLATION_ROOT is not set on this runner.' }
+          & (Join-Path $vcpkgRoot 'vcpkg.exe') install openssl:x64-windows
+
+      - name: Configure CMake
+        shell: pwsh
+        run: >-
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DBUILD_TESTING=ON
+          -DOPENSSL_ROOT_DIR="$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows"
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build build --config Release --parallel
+
+      - name: Run bounded tests
+        shell: pwsh
+        run: ctest --test-dir build -C Release --output-on-failure --timeout 30
+
+      - name: Assemble portable package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $PWD 'portable'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item 'build/Release/KNMiner.exe' $stage
+          windeployqt --release --no-translations (Join-Path $stage 'KNMiner.exe')
+          $cryptoDlls = Get-ChildItem "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/bin/libcrypto-*.dll"
+          if (-not $cryptoDlls) { throw 'OpenSSL libcrypto runtime DLL was not found.' }
+          Copy-Item $cryptoDlls.FullName $stage
+          Compress-Archive -Path "$stage/*" -DestinationPath 'KNMiner-windows-x64.zip' -Force
+
+      - name: Upload portable Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KNMiner-windows-x64
+          path: KNMiner-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14

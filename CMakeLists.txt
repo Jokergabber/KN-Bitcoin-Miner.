@@ -1,17 +1,29 @@
 cmake_minimum_required(VERSION 3.21)
 project(KNMiner LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
 find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
 find_package(OpenSSL REQUIRED)
-qt_add_executable(KNMiner WIN32 main.cpp core.cpp)
-target_link_libraries(KNMiner PRIVATE Qt6::Widgets Qt6::Network OpenSSL::Crypto)
+
+add_library(knminer_core STATIC core.cpp)
+target_link_libraries(knminer_core PUBLIC OpenSSL::Crypto)
+target_include_directories(knminer_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+
+qt_add_executable(KNMiner WIN32 main.cpp)
+target_link_libraries(KNMiner PRIVATE knminer_core Qt6::Widgets Qt6::Network)
+
 include(CTest)
 if(BUILD_TESTING)
- add_executable(test_target test_target.cpp)
- target_link_libraries(test_target PRIVATE OpenSSL::Crypto)
- add_test(NAME share_target COMMAND test_target)
-endif()
-if(BUILD_TESTING)
- add_executable(test_thermal test_thermal.cpp)
- add_test(NAME thermal_guard COMMAND test_thermal)
+    add_executable(test_target test_target.cpp)
+    target_link_libraries(test_target PRIVATE knminer_core)
+    add_test(NAME share_target COMMAND test_target)
+
+    add_executable(test_sha256d test_sha256d.cpp)
+    target_link_libraries(test_sha256d PRIVATE knminer_core)
+    add_test(NAME sha256d_and_nonce_order COMMAND test_sha256d)
+
+    add_executable(test_thermal test_thermal.cpp)
+    add_test(NAME thermal_guard COMMAND test_thermal)
 endif()
