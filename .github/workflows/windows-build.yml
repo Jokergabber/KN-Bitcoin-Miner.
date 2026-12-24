@@ -8,10 +8,6 @@ on:
 permissions:
   contents: read
 
-defaults:
-  run:
-    working-directory: ${{ runner.temp }}/KNMiner-source
-
 jobs:
   build:
     runs-on: windows-latest
@@ -20,7 +16,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
         with:
-          path: ${{ runner.temp }}/KNMiner-source
+          path: ../../_temp/KNMiner-source
 
       - name: Install Qt 6
         uses: jurplel/install-qt-action@v4
@@ -32,6 +28,7 @@ jobs:
 
       - name: Install OpenSSL
         shell: pwsh
+        working-directory: ${{ runner.temp }}/KNMiner-source
         run: |
           $ErrorActionPreference = 'Stop'
           $vcpkgRoot = $env:VCPKG_INSTALLATION_ROOT
@@ -40,6 +37,7 @@ jobs:
 
       - name: Configure CMake
         shell: pwsh
+        working-directory: ${{ runner.temp }}/KNMiner-source
         run: >-
           cmake -S . -B build
           -DCMAKE_BUILD_TYPE=Release
@@ -48,14 +46,17 @@ jobs:
 
       - name: Build
         shell: pwsh
+        working-directory: ${{ runner.temp }}/KNMiner-source
         run: cmake --build build --config Release --parallel
 
       - name: Run bounded tests
         shell: pwsh
+        working-directory: ${{ runner.temp }}/KNMiner-source
         run: ctest --test-dir build -C Release --output-on-failure --timeout 30
 
       - name: Assemble portable package
         shell: pwsh
+        working-directory: ${{ runner.temp }}/KNMiner-source
         run: |
           $ErrorActionPreference = 'Stop'
           $stage = Join-Path $PWD 'portable'
@@ -71,6 +72,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: KNMiner-windows-x64
-          path: ${{ runner.temp }}/KNMiner-source/KNMiner-windows-x64.zip
+          path: ../../_temp/KNMiner-source/KNMiner-windows-x64.zip
           if-no-files-found: error
           retention-days: 14
