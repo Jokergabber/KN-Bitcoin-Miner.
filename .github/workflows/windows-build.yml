@@ -10,7 +10,7 @@ permissions:
 
 defaults:
   run:
-    working-directory: source
+    working-directory: ${{ runner.temp }}/KNMiner-source
 
 jobs:
   build:
@@ -20,7 +20,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
         with:
-          path: source
+          path: ${{ runner.temp }}/KNMiner-source
 
       - name: Install Qt 6
         uses: jurplel/install-qt-action@v4
@@ -71,6 +71,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: KNMiner-windows-x64
-          path: source/KNMiner-windows-x64.zip
+          path: ${{ runner.temp }}/KNMiner-source/KNMiner-windows-x64.zip
           if-no-files-found: error
           retention-days: 14
