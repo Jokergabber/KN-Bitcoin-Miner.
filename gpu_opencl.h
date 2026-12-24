@@ -145,10 +145,22 @@ public:
         return out;
     }
 
-    // Compile the kernel on the enumerated device at `index` and verify
-    // its output against the host reference with a known vector.
-    // This is a local computation test only: no pool, no mining.
-    bool selfTest(int index, std::string& detail) {
+    // Run one SHA-256d scan batch on the enumerated device: compiles
+    // the kernel, scans [start, start+count) nonces for the 76-byte
+    // header prefix against the 32-byte target and returns the nonces
+    // that meet it (at most `capacity`). Used by the self-test and,
+    // only after a passed self-test plus the GUI safety guards, by
+    // GPU mining. Returns false with a German detail message on error;
+    // the caller must then keep the GPU off (CPU fallback).
+    bool scanBatch(int index, const unsigned char header[76],
+                   const unsigned char target[32], uint32_t start,
+                   uint32_t count, uint32_t capacity,
+                   std::vector<uint32_t>& found, std::string& detail) {
+        found.clear();
+        if (count == 0 || capacity == 0) {
+            detail = "GPU-Scan: leere Nonce-Menge";
+            return false;
+        }
         if (index < 0 || index >= static_cast<int>(deviceHandles_.size())) {
             detail = "Kein GPU-Gerät ausgewählt";
             return false;
@@ -204,22 +216,12 @@ public:
             return false;
         }
 
-        // Known vector: deterministic header, target = all 0xFF means
-        // every nonce in the range must be reported exactly once.
-        unsigned char header[76];
-        for (int i = 0; i < 76; ++i) header[i] = static_cast<unsigned char>(i * 7 + 1);
-        unsigned char target[32];
-        std::memset(target, 0xff, sizeof(target));
-        constexpr uint32_t start = 1000;
-        constexpr uint32_t count = 256;
-        constexpr uint32_t capacity = 256;
         uint32_t foundCount = 0;
-        std::vector<uint32_t> found(capacity, 0);
-
+        found.assign(capacity, 0);
         void* headerBuf = createBuffer_(context, 0x0004 | 0x0020 /*READ_ONLY|COPY_HOST_PTR*/,
-                                        sizeof(header), header, &rc);
-        void* targetBuf = createBuffer_(context, 0x0004 | 0x0020, sizeof(target),
-                                        target, &rc);
+                                        76, const_cast<unsigned char*>(header), &rc);
+        void* targetBuf = createBuffer_(context, 0x0004 | 0x0020, 32,
+                                        const_cast<unsigned char*>(target), &rc);
         void* outBuf = createBuffer_(context, 0x0002 /*WRITE_ONLY*/,
                                      capacity * sizeof(uint32_t), nullptr, &rc);
         void* countBuf = createBuffer_(context, 0x0001 /*READ_WRITE*/,
@@ -255,16 +257,41 @@ public:
         releaseQueue_(queue);
         releaseContext_(context);
         if (!ok) {
-            detail = "GPU-Selbsttest: OpenCL-Aufruf fehlgeschlagen";
+            detail = "GPU-Scan: OpenCL-Aufruf fehlgeschlagen";
+            found.clear();
             return false;
         }
-        if (foundCount != count) {
+        if (foundCount > capacity) foundCount = capacity;
+        found.resize(foundCount);
+        return true;
+    }
+
+    // Compile the kernel on the enumerated device at `index` and verify
+    // its output against the host reference with a known vector.
+    // This is a local computation test only: no pool, no mining.
+    bool selfTest(int index, std::string& detail) {
+        // Known vector: deterministic header, target = all 0xFF means
+        // every nonce in the range must be reported exactly once.
+        unsigned char header[76];
+        for (int i = 0; i < 76; ++i) header[i] = static_cast<unsigned char>(i * 7 + 1);
+        unsigned char target[32];
+        std::memset(target, 0xff, sizeof(target));
+        constexpr uint32_t start = 1000;
+        constexpr uint32_t count = 256;
+        std::vector<uint32_t> found;
+        if (!scanBatch(index, header, target, start, count, count, found,
+                       detail)) {
+            if (detail.rfind("GPU-Scan:", 0) == 0)
+                detail = "GPU-Selbsttest: " + detail.substr(10);
+            return false;
+        }
+        if (found.size() != count) {
             detail = "GPU-Selbsttest fehlgeschlagen: " +
-                     std::to_string(foundCount) + " statt " +
+                     std::to_string(found.size()) + " statt " +
                      std::to_string(count) + " Nonces gemeldet";
             return false;
         }
-        std::vector<uint32_t> sorted(found.begin(), found.begin() + count);
+        std::vector<uint32_t> sorted = found;
         std::sort(sorted.begin(), sorted.end());
         for (uint32_t i = 0; i < count; ++i) {
             if (sorted[i] != start + i) {

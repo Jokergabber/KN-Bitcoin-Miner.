@@ -191,6 +191,20 @@ inline int gpuDutyPercent(GpuDecision decision, double tempC, double limitC,
     return base;
 }
 
+// Same submit guards as the CPU path, plus the GPU decision: a GPU
+// share may only be submitted when GPU mining is explicitly enabled,
+// the on-device self-test passed and a fresh temperature is below the
+// limit (all inside GpuDecision::Allowed), the session is authorized,
+// the socket is connected, the job is still current and the pending
+// submit cap is not reached. Anything else: share is stale, not sent.
+inline bool gpuSubmitAllowed(GpuDecision decision, bool sessionAuthorized,
+                             bool connected, bool jobCurrent,
+                             int pendingSubmits, int maxPendingSubmits) {
+    return decision == GpuDecision::Allowed && sessionAuthorized &&
+           connected && jobCurrent && pendingSubmits >= 0 &&
+           maxPendingSubmits > 0 && pendingSubmits < maxPendingSubmits;
+}
+
 // --- SHA-256d host reference (same algorithm as the OpenCL kernel) ----------
 namespace detail {
 inline uint32_t rotr32(uint32_t x, int n) { return (x >> n) | (x << (32 - n)); }

@@ -1,6 +1,7 @@
 # KN Bitcoin Miner
 
-Version **0.9.5 (Entwicklung)** – noch nicht v1.0. C++20/Qt6/OpenSSL,
+Version **1.0.0-rc1 (Release-Kandidat)** – noch nicht v1.0, der
+praktische Pool-Test steht aus (siehe `RELEASE-CHECKLISTE.md`). C++20/Qt6/OpenSSL,
 Windows 10/11 x64. Stratum-V1-CPU-Mining mit Pool-Profilen/Failover,
 TLS, Temperatur-Sicherheitsstopp (fail-closed), Statistik, Benchmark
 und experimenteller OpenCL-GPU-Erkennung/Selbsttest.
@@ -14,11 +15,12 @@ und experimenteller OpenCL-GPU-Erkennung/Selbsttest.
   einen lokalen Mock-Server und mit Unit-Tests geprüft, aber noch
   nicht gegen einen echten Pool mit akzeptierten Shares belegt.
   Das ist der letzte Schritt vor v1.0.
-- **GPU:** OpenCL-Erkennung und Kernel-Selbsttest sind vorhanden,
-  GPU-Mining ist standardmäßig **aus**, liefert noch keine Shares und
-  bleibt ohne bestandenen Selbsttest und frischen
-  GPU-Temperatursensor deaktiviert. Keine Kompatibilitätszusage für
-  bestimmte Grafikkarten.
+- **GPU:** OpenCL-Erkennung, Kernel-Selbsttest und GPU-Shares sind
+  verdrahtet, GPU-Mining ist aber standardmäßig **aus** und bleibt
+  ohne explizite Aktivierung, bestandenen Selbsttest auf dem Gerät
+  und frischen GPU-Temperaturwert deaktiviert (fail-closed, CPU ist
+  der Fallback). Auf echter GPU-Hardware noch ungetestet, keine
+  Kompatibilitätszusage für bestimmte Grafikkarten.
 - Finanzanzeigen sind Schätzungen aus deinen Eingaben
   (Leistung/Strompreis, optional Difficulty/BTC-Preis), keine
   Auszahlungs- oder Ertragszusage. Unbekannte Werte werden als
@@ -105,5 +107,6 @@ CI-Workflow ist vorbereitet, braucht aber die
 
 Zweig `dev/v0.8-stabilitaet`, PR #1 (Merge erst nach Freigabe).
 Versionen: v0.8 Stabilität, v0.9 Leistung/Hardware/GUI,
-v0.9.5 QA/Sicherheit/Paketierung, v1.0 erst nach praktischem
-Pool-Test mit akzeptierten Shares. Siehe `CHANGELOG.md`.
+v0.9.5 QA/Sicherheit/Paketierung, v1.0.0-rc1 Release-Kandidat
+(Etappe 9), v1.0 erst nach praktischem Pool-Test mit akzeptierten
+Shares. Siehe `CHANGELOG.md` und `RELEASE-CHECKLISTE.md`.

@@ -1,5 +1,5 @@
 #pragma once
-// Pure, Qt-free QA/security logic (Etappe 8, v0.9.5): bounded Stratum
+// Pure, Qt-free QA/security logic (Etappe 8/9, v0.9.5/v1.0-RC): bounded Stratum
 // line framing, log sanitising/redaction, difficulty bounds, validated
 // settings export/import and log-rotation decision. Unit-tested in
 // test_qa_logic.cpp, including deterministic fuzz-style inputs.
@@ -14,8 +14,8 @@
 
 namespace kn {
 
-inline constexpr const char* kAppVersion = "0.9.5";
-inline constexpr const char* kAppVersionLabel = "0.9.5 (Entwicklung)";
+inline constexpr const char* kAppVersion = "1.0.0-rc1";
+inline constexpr const char* kAppVersionLabel = "1.0.0-rc1 (Release-Kandidat – echter Pool-Test ausstehend)";
 
 // Hard bounds against a hostile or broken pool / config file.
 inline constexpr size_t kMaxStratumLineBytes = 65536;   // one JSON line

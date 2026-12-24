@@ -9,6 +9,7 @@
 // against a mock, NOT against a real pool.
 #include "mining_logic.h"
 #include "qa_logic.h"
+#include "gpu_logic.h"
 #include "target.h"
 #include <array>
 #include <cstdint>
@@ -150,15 +151,16 @@ static void mockServer(Socket listenSock, bool& serverOk) {
                     "\",\"" + j.coinb2Hex + "\",[\"" + j.merkleBranchHex[0] +
                     "\"],\"" + j.versionHex + "\",\"" + j.bitsHex + "\",\"" +
                     j.ntimeHex + "\",true]}\n");
-    // 4) two submits: first valid (accept), second invalid (reject).
-    for (int round = 0; round < 2; ++round) {
+    // 4) three submits: CPU-path valid (accept), invalid (reject),
+    //    GPU-path valid with GPU ExtraNonce2 range (accept, Etappe 9).
+    for (int round = 0; round < 3; ++round) {
         if (!readLine(client, lb, pending, line)) { closeSocket(client); return; }
         if (line.find("mining.submit") == std::string::npos) { closeSocket(client); return; }
         const auto strings = quotedStrings(line);
         // "id","method","mining.submit","params",worker,job,extranonce2,ntime,nonce
         if (strings.size() < 9) { closeSocket(client); return; }
         const bool valid = verifyShare(strings[6], strings[7], strings[8]);
-        const std::string id = round == 0 ? "11" : "12";
+        const std::string id = round == 0 ? "11" : (round == 1 ? "12" : "13");
         if (valid)
             sendAll(client, "{\"id\":" + id + ",\"result\":true,\"error\":null}\n");
         else
@@ -166,6 +168,7 @@ static void mockServer(Socket listenSock, bool& serverOk) {
                             ",\"result\":null,\"error\":[23,\"Low difficulty share\",null]}\n");
         if (round == 0 && !valid) { closeSocket(client); return; }
         if (round == 1 && valid) { closeSocket(client); return; }
+        if (round == 2 && !valid) { closeSocket(client); return; }
     }
     serverOk = true;
     closeSocket(client);
@@ -280,6 +283,53 @@ int main() {
     CHECK(line.find("\"id\":12") != std::string::npos);
     CHECK(line.find("Low difficulty") != std::string::npos);
     CHECK(kn::classifySubmit(true, false, false) == kn::SubmitOutcome::Rejected);
+
+
+    // Etappe 9 GPU submit path, honestly simulated: no GPU here, so the
+    // nonce comes from the host reference with kernel semantics
+    // (gpuReferenceScan) and the GPU ExtraNonce2 range (upper bit).
+    // The guards are the real ones from gpu_logic.h; only a share that
+    // passes gpuSubmitAllowed is sent, the mock verifies it for real.
+    {
+        using kn::GpuDecision;
+        const auto allowed = kn::gpuDecision(true, true, true, 60, 80, true);
+        CHECK(allowed == GpuDecision::Allowed);
+        CHECK(kn::gpuSubmitAllowed(allowed, session.authorized(), true, true, 0, 64));
+        // Every missing precondition must block the GPU submit:
+        CHECK(!kn::gpuSubmitAllowed(kn::gpuDecision(false, true, true, 60, 80, true),
+                                    true, true, true, 0, 64));   // not enabled
+        CHECK(!kn::gpuSubmitAllowed(kn::gpuDecision(true, true, false, 60, 80, true),
+                                    true, true, true, 0, 64));   // no self-test
+        CHECK(!kn::gpuSubmitAllowed(kn::gpuDecision(true, true, true, 60, 80, false),
+                                    true, true, true, 0, 64));   // stale temp
+        CHECK(!kn::gpuSubmitAllowed(kn::gpuDecision(true, true, true, 85, 80, true),
+                                    true, true, true, 0, 64));   // over limit
+        CHECK(!kn::gpuSubmitAllowed(allowed, false, true, true, 0, 64));  // unauth
+        CHECK(!kn::gpuSubmitAllowed(allowed, true, false, true, 0, 64));  // offline
+        CHECK(!kn::gpuSubmitAllowed(allowed, true, true, false, 0, 64));  // stale job
+        CHECK(!kn::gpuSubmitAllowed(allowed, true, true, true, 64, 64));  // pending cap
+
+        std::vector<unsigned char> gpuEn2;
+        CHECK(kn::encodeExtraNonce2(uint64_t(1) << 31, 4, gpuEn2));  // GPU range
+        std::array<unsigned char, 76> gpuHeader{};
+        CHECK(kn::buildHeaderPrefix(job, en1, gpuEn2, gpuHeader));
+        std::vector<uint32_t> gpuFound;
+        for (uint32_t start = 0; start < 1000000 && gpuFound.empty(); start += 4096)
+            gpuFound = kn::gpuReferenceScan(gpuHeader.data(), target, start, 4096);
+        CHECK(!gpuFound.empty());
+        char gpuNonceHex[16];
+        std::snprintf(gpuNonceHex, sizeof(gpuNonceHex), "%08x", gpuFound[0]);
+        CHECK(verifyShare("80000000", job.ntimeHex, gpuNonceHex));
+        CHECK(sendAll(client, std::string("{\"id\":13,\"method\":\"mining.submit\","
+                                          "\"params\":[\"mockworker\",\"mockjob1\","
+                                          "\"80000000\",\"") +
+                              job.ntimeHex + "\",\"" + gpuNonceHex + "\"]}\n"));
+        CHECK(readLine(client, lb, pending, line));
+        std::printf("mock reply 13 (GPU path): %s\n", line.c_str());
+        CHECK(line.find("\"id\":13") != std::string::npos);
+        CHECK(line.find("\"result\":true") != std::string::npos);
+        CHECK(kn::classifySubmit(false, true, true) == kn::SubmitOutcome::Accepted);
+    }
 
     closeSocket(client);
     server.join();

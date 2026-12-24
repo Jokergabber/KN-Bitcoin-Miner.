@@ -17,7 +17,7 @@ BEGIN
         BLOCK "040704b0"
         BEGIN
             VALUE "CompanyName", "KN"
-            VALUE "FileDescription", "KN Bitcoin Miner (Entwicklung, kein Gewinnversprechen)"
+            VALUE "FileDescription", "KN Bitcoin Miner 1.0.0-rc1 Release-Kandidat (kein Gewinnversprechen)"
             VALUE "FileVersion", "@PROJECT_VERSION@"
             VALUE "InternalName", "KNMiner"
             VALUE "OriginalFilename", "KNMiner.exe"

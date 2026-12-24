@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(KNMiner VERSION 0.9.5 LANGUAGES CXX)
+project(KNMiner VERSION 1.0.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -60,6 +60,10 @@ if(BUILD_TESTING)
         target_link_libraries(test_stratum_mock PRIVATE ws2_32)
     endif()
     add_test(NAME stratum_mock COMMAND test_stratum_mock)
+
+    add_executable(test_wallet_logic test_wallet_logic.cpp)
+    target_link_libraries(test_wallet_logic PRIVATE knminer_core)
+    add_test(NAME wallet_logic COMMAND test_wallet_logic)
 
     add_executable(test_thermal test_thermal.cpp)
     add_test(NAME thermal_guard COMMAND test_thermal)

@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased (v1.0.0-rc1 Release-Kandidat, Etappe 9)
+
+- Wallet-Validierung als pure Logik (`wallet_logic.h`,
+  `test_wallet_logic`): Base58Check (P2PKH/P2SH, Mainnet/Testnet)
+  und Bech32/Bech32m (SegWit v0, Taproot v1) mit echten
+  Prüfsummen und bekannten Testvektoren. Private Schlüssel
+  (WIF, xprv, rohes Hex, Seed-Phrase) werden erkannt, abgelehnt
+  und nie gespeichert. Worker = Wallet + optional `.Workername`
+  wird zusammengesetzt und geprüft; GUI warnt bei ungültiger
+  Adresse und blockiert den Start, reines Pool-Konto
+  (`account.worker`) nur mit ausdrücklicher Bestätigung.
+- Ersteinrichtung deutsch: geführter Dialog Pool/Wallet/Worker
+  mit Validierung (erscheint automatisch, wenn nichts
+  konfiguriert ist), klarer Hinweis, dass Mining nie automatisch
+  startet, plus Stromkosten-/ASIC-Realität ohne Gewinnversprechen.
+  Jeder Start braucht zusätzlich eine ausdrückliche Bestätigung
+  mit Pool, Worker und Stromkosten.
+- GPU-Shares verdrahtet: GPU-Worker (OpenCL-Scan-Batch, eigener
+  ExtraNonce2-Bereich) läuft nur nach expliziter Aktivierung,
+  bestandenem Selbsttest auf dem Gerät und frischem
+  GPU-Temperaturwert (LibreHardwareMonitor, fail-closed);
+  Einreichung über denselben Submit-Pfad mit denselben Guards wie
+  die CPU plus GPU-Freigabe. Mock-Test um GPU-Submit-Pfad
+  erweitert (Host-Referenz statt echter GPU, ehrlich markiert).
+  Kernel wird je Batch neu kompiliert; auf echter GPU-Hardware
+  noch ungetestet.
+- Version ehrlich als **1.0.0-rc1 (Release-Kandidat – echter
+  Pool-Test ausstehend)** in GUI/EXE/CMake gekennzeichnet;
+  `RELEASE-CHECKLISTE.md` mit getesteten Punkten, Blockern
+  (echter Pool-Test, Merge, Tag/Release, `workflows`-
+  Berechtigung) und Release-Notes-Entwurf. Keine v1.0-Behauptung
+  ohne praktischen Pool-Test.
+
+
 ## Unreleased (v0.9.5 QA/Sicherheit/Paketierung, Etappe 8)
 
 - QA/Sicherheits-Review der kritischen Pfade, gefundene Punkte behoben:
