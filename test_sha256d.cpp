@@ -1,8 +1,10 @@
 #include <array>
-#include <cassert>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+// Explicit checks: assert() would be compiled out in Release (NDEBUG),
+// which made these tests pass vacuously in the Windows CI Release build.
+#define CHECK(cond) do { if (!(cond)) { std::fprintf(stderr, "CHECK failed %s:%d: %s\n", __FILE__, __LINE__, #cond); return 1; } } while (0)
 
 extern "C" uint32_t scan(const unsigned char*, const unsigned char*, uint32_t,
                          uint32_t, uint32_t*, uint32_t);
@@ -41,19 +43,27 @@ int main() {
     for (size_t i = 0; i < sizeof(target); ++i) target[i] = genesisHash[31 - i];
 
     uint32_t nonce = 0;
-    assert(scan(header.data(), target, 2083236893U, 1, &nonce, 1) == 1);
-    assert(nonce == 2083236893U);
+    CHECK(scan(header.data(), target, 2083236893U, 1, &nonce, 1) == 1);
+    CHECK(nonce == 2083236893U);
 
     // A target one unit below the genesis hash must reject that nonce.
     for (size_t i = 0; i < sizeof(target); ++i) {
         if (target[i]-- != 0) break;
     }
-    assert(scan(header.data(), target, 2083236893U, 1, &nonce, 1) == 0);
+    CHECK(scan(header.data(), target, 2083236893U, 1, &nonce, 1) == 0);
 
     // Nonce scans must not wrap into duplicate work at UINT32_MAX.
     std::memset(target, 0xff, sizeof(target));
-    assert(scan(header.data(), target, UINT32_MAX, 2, &nonce, 1) == 1);
-    assert(nonce == UINT32_MAX);
-    assert(scan(nullptr, target, 0, 1, &nonce, 1) == 0);
+    CHECK(scan(header.data(), target, UINT32_MAX, 2, &nonce, 1) == 1);
+    CHECK(nonce == UINT32_MAX);
+    CHECK(scan(nullptr, target, 0, 1, &nonce, 1) == 0);
+    // Capacity: scan reports all matches but writes at most `capacity` nonces.
+    std::memset(target, 0xff, sizeof(target));
+    uint32_t two[2] = {0, 0};
+    CHECK(scan(header.data(), target, 100, 4, two, 2) == 4);
+    CHECK(two[0] == 100 && two[1] == 101);
+    CHECK(scan(header.data(), nullptr, 0, 1, &nonce, 1) == 0);
+    CHECK(scan(header.data(), target, 0, 0, &nonce, 1) == 0);
     puts("SHA-256d, target byte order, and nonce-boundary tests passed");
+    return 0;
 }
