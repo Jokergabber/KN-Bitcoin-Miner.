@@ -49,6 +49,21 @@ Vor den Aenderungen wurde ein verifiziertes lokales Backup erstellt
   Laufzeit in der GUI). Reconnect nutzt jetzt die getestete Backoff-Funktion,
   der Temperatur-Guard die getestete Stale-Pruefung.
 
+- Etappe 5: Mehrere Pool-Profile (Name, Host, Port, TLS, Worker, Prioritaet,
+  Aktiv-Flag) in den Einstellungen, abwaertskompatibel zum Etappe-4-Format
+  (alte Einzelpool-Datei wird zu „Pool 1"); Validierung verwirft ungueltige
+  Profile und doppelte Namen, Passwoerter werden weiterhin nicht gespeichert.
+  Failover als pure Zustandsmaschine (`PoolFailover` in `app_logic.h`, ohne
+  Qt): Bei Verbindungs-/Autorisierungsfehler, Timeout (15 s ohne
+  Autorisierung) oder Verbindungsabbruch geht es mit Backoff zum naechsten
+  aktivierten Pool nach Prioritaet, Rueckkehr zum Hauptpool nach
+  konfigurierbarer Zeit (Standard 10 Min, 0 = nie); jeder Poolwechsel erhoeht
+  die Session-Generation, Shares der alten Sitzung zaehlen als veraltet.
+  GUI: Profil-Auswahl, Pool hinzufuegen/entfernen, Anzeige des aktiven Pools.
+  Neuer Unit-Test `test_pool_logic` (CTest `pool_logic`); lokal mit
+  `-DNDEBUG` alle 6 Tests bestanden. Kein praktischer Pool-/Failover-Test
+  gegen echte Pools.
+
 Nicht verifiziert: GUI-Build lokal (in der Entwicklungsumgebung kein Qt6
 vorhanden; Windows-CI prueft den Build), Pool-Verbindung, akzeptierte
 Shares. Kein Mining ausgefuehrt.
