@@ -92,6 +92,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: KNMiner-windows-x64
-          path: ../../_temp/KNMiner-source/KNMiner-windows-x64.zip
+          path: ${{ runner.temp }}/KNMiner-source/KNMiner-windows-x64.zip
           if-no-files-found: error
           retention-days: 14
