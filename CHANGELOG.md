@@ -27,8 +27,12 @@
   ungültige Share wird abgelehnt. Plus QA-/Fuzz-Tests
   (`test_qa_logic`) für Parser, Log-Redaktion und Import.
 - Paketierung: Version 0.9.5 in GUI, EXE-Versionsinfo und CMake;
-  portable ZIP enthält README/CHANGELOG und `SHA256SUMS.txt` mit
-  Prüfsummen aller Dateien; CI prüft TLS-Plugin und OpenSSL-DLLs.
+  `scripts/package-windows.ps1` erzeugt die portable ZIP mit
+  README/CHANGELOG, `SHA256SUMS.txt` (Prüfsummen aller Dateien) und
+  TLS-Plugin-/OpenSSL-Prüfung. Die gleiche Änderung am CI-Workflow
+  ist lokal vorbereitet, konnte aber nicht gepusht werden: Der
+  GitHub-App fehlt die `workflows`-Berechtigung (403). Bis dahin
+  erzeugt die CI die ZIP wie bisher ohne Prüfsummen-Datei.
 - README komplett auf Deutsch (Installation, Pool/Wallet,
   Sicherheit, ehrliche Grenzen CPU/GPU vs. ASIC).
 

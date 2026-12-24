@@ -95,8 +95,11 @@ windeployqt --release build/Release/KNMiner.exe
 Die Tests minen nicht und verbinden sich mit keinem echten Pool;
 der Stratum-Mock-Test läuft nur gegen `127.0.0.1`.
 `.github/workflows/windows-build.yml` baut die portable Windows-x64-
-Version, führt die Tests aus und erzeugt die ZIP samt
-`SHA256SUMS.txt` als Artefakt.
+Version, führt die Tests aus und erzeugt die ZIP als Artefakt.
+Die erweiterte Paketierung mit `SHA256SUMS.txt` liegt als
+`scripts/package-windows.ps1` bei; die Übernahme in den
+CI-Workflow ist vorbereitet, braucht aber die
+`workflows`-Berechtigung der GitHub-App (Stand Etappe 8 offen).
 
 ## Entwicklung
 
