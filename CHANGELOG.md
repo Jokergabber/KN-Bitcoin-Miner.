@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.0 (2026-12-24, Etappe 10)
+
+- Version 1.0.0-rc1 -> **1.0.0** (GUI, EXE-Versionsinfo, CMake,
+  README) auf Kevins Freigabe („Okay bring es zuende"). Merge von
+  PR #1 (`dev/v0.8-stabilitaet` -> `main`) nach grüner Windows-CI.
+- `RELEASE-NOTES-v1.0.0.md` finalisiert, `RELEASE-CHECKLISTE.md`
+  auf den Abschlussstand gebracht.
+- **Ehrlich offen:** Es wurde weiterhin **nicht** gegen einen
+  echten Pool gemint; akzeptierte Shares sind nur gegen den
+  lokalen Stratum-Mock belegt. Der praktische Pool-Test braucht
+  Kevins Pool-/Wallet-Daten. GPU auf echter Hardware ungetestet.
+  Keine Gewinnversprechen (CPU/GPU vs. ASIC).
+
 ## Unreleased (v1.0.0-rc1 Release-Kandidat, Etappe 9)
 
 - Wallet-Validierung als pure Logik (`wallet_logic.h`,

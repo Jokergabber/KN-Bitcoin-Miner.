@@ -1,7 +1,8 @@
 # KN Bitcoin Miner
 
-Version **1.0.0-rc1 (Release-Kandidat)** – noch nicht v1.0, der
-praktische Pool-Test steht aus (siehe `RELEASE-CHECKLISTE.md`). C++20/Qt6/OpenSSL,
+Version **1.0.0**. Ehrlich dazu: Der praktische Pool-Test gegen
+einen echten Pool steht noch aus (siehe `RELEASE-CHECKLISTE.md`);
+belegt ist der Ablauf gegen einen lokalen Stratum-Mock. C++20/Qt6/OpenSSL,
 Windows 10/11 x64. Stratum-V1-CPU-Mining mit Pool-Profilen/Failover,
 TLS, Temperatur-Sicherheitsstopp (fail-closed), Statistik, Benchmark
 und experimenteller OpenCL-GPU-Erkennung/Selbsttest.
@@ -14,7 +15,7 @@ und experimenteller OpenCL-GPU-Erkennung/Selbsttest.
 - **Noch kein praktischer Pool-Test:** Der Stratum-Ablauf ist gegen
   einen lokalen Mock-Server und mit Unit-Tests geprüft, aber noch
   nicht gegen einen echten Pool mit akzeptierten Shares belegt.
-  Das ist der letzte Schritt vor v1.0.
+  Dieser praktische Nachweis steht noch aus.
 - **GPU:** OpenCL-Erkennung, Kernel-Selbsttest und GPU-Shares sind
   verdrahtet, GPU-Mining ist aber standardmäßig **aus** und bleibt
   ohne explizite Aktivierung, bestandenen Selbsttest auf dem Gerät
@@ -105,8 +106,8 @@ CI-Workflow ist vorbereitet, braucht aber die
 
 ## Entwicklung
 
-Zweig `dev/v0.8-stabilitaet`, PR #1 (Merge erst nach Freigabe).
 Versionen: v0.8 Stabilität, v0.9 Leistung/Hardware/GUI,
 v0.9.5 QA/Sicherheit/Paketierung, v1.0.0-rc1 Release-Kandidat
-(Etappe 9), v1.0 erst nach praktischem Pool-Test mit akzeptierten
-Shares. Siehe `CHANGELOG.md` und `RELEASE-CHECKLISTE.md`.
+(Etappe 9), v1.0.0 (Etappe 10, Merge nach Kevins Freigabe;
+praktischer Pool-Test weiterhin offen). Siehe `CHANGELOG.md`,
+`RELEASE-CHECKLISTE.md` und `RELEASE-NOTES-v1.0.0.md`.

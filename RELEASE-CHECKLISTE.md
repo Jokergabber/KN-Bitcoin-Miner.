@@ -1,9 +1,11 @@
 # KN Bitcoin Miner – Release-Checkliste v1.0
 
-Stand: Etappe 9, Version **1.0.0-rc1 (Release-Kandidat)**.
-Das ist **noch nicht v1.0**: Der praktische Pool-Test mit akzeptierten
-Shares steht aus. Erst wenn alle Punkte unten abgehakt sind, wird die
-Version auf 1.0.0 gesetzt und ein Release veröffentlicht.
+Stand: Etappe 10, Version **1.0.0** (2026-12-24, auf Kevins
+Freigabe „Okay bring es zuende" abgeschlossen und PR #1 nach
+grüner Windows-CI in `main` gemergt). Ehrlich dazu: Der praktische
+Pool-Test mit akzeptierten Shares an einem echten Pool steht
+weiterhin aus – er braucht Kevins Pool-/Wallet-Daten. Siehe
+`RELEASE-NOTES-v1.0.0.md`.
 
 ## Was getestet ist
 
@@ -32,17 +34,18 @@ Version auf 1.0.0 gesetzt und ein Release veröffentlicht.
   frischem GPU-Temperaturwert (LibreHardwareMonitor); gleiche
   Submit-Guards wie CPU, CPU bleibt Fallback.
 
-## Was noch fehlt für v1.0 (Blocker)
+## Was nach v1.0.0 noch offen ist
 
-- [ ] **Praktischer Pool-Test** mit Kevins ausdrücklichem Go und
-  seinen Pool-/Wallet-Daten: Verbindung zu einem echten
-  Stratum-V1-Pool, akzeptierte Shares als Beleg (Screenshot/Log),
-  danach erst Version 1.0.0.
-- [ ] **Merge** von PR #1 (`dev/v0.8-stabilitaet` → `main`) – erst
-  auf Kevins Wort.
-- [ ] **Tag und GitHub-Release** mit ZIP + `SHA256SUMS.txt`
-  (Connector kann keine Tags erstellen; Release erst nach
-  Pool-Test und Merge).
+- [ ] **Praktischer Pool-Test** mit Kevins Pool-/Wallet-Daten:
+  Verbindung zu einem echten Stratum-V1-Pool, akzeptierte Shares
+  als Beleg (Screenshot/Log). Bis dahin ist Mining möglich, aber
+  live nicht belegt.
+- [x] **Merge** von PR #1 (`dev/v0.8-stabilitaet` → `main`) auf
+  Kevins Freigabe in Etappe 10.
+- [ ] **Tag `v1.0.0` und GitHub-Release** mit ZIP +
+  `SHA256SUMS.txt`: Der Connector kann keine Tags/Releases
+  erstellen, das muss Kevin manuell auf GitHub anlegen
+  (Release-Notes: `RELEASE-NOTES-v1.0.0.md`).
 - [ ] **`workflows`-Berechtigung** für die GitHub-App, damit die
   vorbereitete CI-Paketierung mit `SHA256SUMS.txt` im Artefakt
   gepusht werden kann (lokal committet, Push bisher 403).
@@ -50,30 +53,9 @@ Version auf 1.0.0 gesetzt und ein Release veröffentlicht.
   mindestens einer echten GPU (bisher nur Host-Referenz/Mock).
 - [ ] Optional: Installer (portable ZIP ist der v1.0-Stand).
 
-## Release-Notes-Entwurf v1.0 (erst nach Pool-Test verwenden)
+## Release-Notes
 
-> **KN Bitcoin Miner 1.0.0** – Stratum-V1-Pool-Mining für Windows
-> 10/11 x64 (C++20/Qt6/OpenSSL), portable ZIP ohne Installation.
->
-> - Geführte Ersteinrichtung (Pool/Wallet/Worker) mit
->   Wallet-Prüfsummenvalidierung (Base58Check, Bech32/Bech32m);
->   private Schlüssel werden abgelehnt und nie gespeichert.
-> - Mehrere Pool-Profile mit Failover und Rückkehr zum Hauptpool,
->   TLS mit Zertifikatsprüfung, Reconnect mit Backoff.
-> - CPU-Mining mit Threads/Profilen/Lastlimit, Benchmark,
->   Dashboard mit Hashrate-Verlauf, Statistik (akzeptiert/
->   abgelehnt/veraltet), Stromkosten- und Ertragsschätzung
->   (Schätzung, keine Zusage).
-> - Experimentelles OpenCL-GPU-Mining (Standard aus, nur nach
->   Selbsttest + frischem Temperaturwert), CPU-Fallback.
-> - Sicherheit: Temperatur-Sicherheitsstopp fail-closed (CPU/GPU),
->   kein Autostart, kein automatisches Mining, Passwort wird nicht
->   gespeichert, Fehlerlog mit Passwort-Redaktion.
->
-> **Ehrliche Grenzen:** CPU/GPU-Mining ist gegenüber ASICs
-> wirtschaftlich weit unterlegen; Stromkosten können jede
-> Auszahlung übersteigen. Keine Gewinnzusage. Kein Solo-Mining,
-> kein Stratum V2.
->
-> **Praktischer Test:** [Pool, Datum, akzeptierte Shares hier
-> eintragen – erst nach dem echten Test, nichts erfinden.]
+Finale Fassung: `RELEASE-NOTES-v1.0.0.md` (inkl. ehrlicher
+Grenzen: kein Live-Pool-Test, GPU-Hardware ungetestet, keine
+Gewinnzusage). Für ein manuelles GitHub-Release diesen Text
+übernehmen und die portable ZIP anhängen.
