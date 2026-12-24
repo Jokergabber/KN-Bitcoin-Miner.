@@ -112,7 +112,13 @@ struct JobFields {
 };
 
 inline bool validJobFields(const JobFields& j) {
-    if (j.jobId.empty()) return false;
+    // Length bounds (Etappe 8) against hostile/broken pool messages.
+    if (j.jobId.empty() || j.jobId.size() > 128) return false;
+    for (unsigned char c : j.jobId)
+        if (c < ' ' || c == 0x7f) return false;
+    if (j.coinb1Hex.size() > 16384 || j.coinb2Hex.size() > 16384)
+        return false;
+    if (j.merkleBranchHex.size() > 32) return false;
     if (!validHex(j.prevHashHex, 64) || !validHex(j.coinb1Hex, -1) ||
         !validHex(j.coinb2Hex, -1) || j.coinb1Hex.empty() || j.coinb2Hex.empty())
         return false;

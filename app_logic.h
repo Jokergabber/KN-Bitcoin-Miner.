@@ -58,6 +58,10 @@ struct Settings {
 // the connection call and the settings file alike).
 inline bool validPoolProfile(const PoolProfile& p) {
     if (p.name.empty() || p.name.size() > 64) return false;
+    for (unsigned char c : p.name)
+        if (c < ' ' || c == 0x7f) return false;
+    for (unsigned char c : p.worker)
+        if (c < ' ' || c == 0x7f) return false;
     if (p.host.empty() || p.host.size() > 255) return false;
     for (unsigned char c : p.host)
         if (c <= ' ' || c == 0x7f) return false;
@@ -104,7 +108,12 @@ inline std::vector<PoolProfile> enabledPools(const std::vector<PoolProfile>& poo
 inline Settings sanitized(Settings s, int maxThreads) {
     const Settings d;
     if (s.host.size() > 255) s.host = d.host;
+    for (unsigned char c : s.host)
+        if (c <= ' ' || c == 0x7f) { s.host = d.host; break; }
     if (s.worker.size() > 255) s.worker = d.worker;
+    for (unsigned char c : s.worker)
+        if (c < ' ' || c == 0x7f) { s.worker = d.worker; break; }
+    if (s.activePoolName.size() > 64) s.activePoolName.clear();
     if (s.port < 1 || s.port > 65535) s.port = d.port;
     const int cap = std::max(1, maxThreads);
     if (s.threads < 1 || s.threads > cap) s.threads = std::min(d.threads, cap);
@@ -261,6 +270,9 @@ inline std::string serializeSettings(const Settings& s) {
 // (so a missing/empty file simply yields defaults). Result is sanitized.
 inline Settings parseSettings(std::string_view text, int maxThreads) {
     Settings s;
+    // Bounded input (Etappe 8): an oversized/foreign file yields defaults
+    // instead of being parsed without limit.
+    if (text.size() > 262144) return sanitized(s, maxThreads);
     std::vector<PoolProfile> pools(16);
     std::vector<bool> poolSeen(16, false);
     int poolCount = -1;
@@ -271,6 +283,7 @@ inline Settings parseSettings(std::string_view text, int maxThreads) {
         std::string_view line = text.substr(pos, end - pos);
         pos = end + 1;
         if (!line.empty() && line.back() == '\r') line.remove_suffix(1);
+        if (line.size() > 4096) continue;  // overlong line: ignore
         if (line.empty() || line.front() == '#') continue;
         const size_t eq = line.find('=');
         if (eq == std::string_view::npos) continue;

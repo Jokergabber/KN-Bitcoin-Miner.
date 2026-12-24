@@ -1,22 +1,89 @@
-# KN-Bitcoin-Miner
+# KN Bitcoin Miner
 
-The repository currently contains an early, opt-in Stratum V1 **CPU-mining
-prototype**. It is not a finished v1.0 application. It has no OpenCL miner,
-solo-mining/RPC support, Stratum V2, or guaranteed profitability. A laptop CPU
-is not competitive Bitcoin-mining hardware; expected proceeds may be zero and
-electricity costs may exceed any pool payout.
+Version **0.9.5 (Entwicklung)** – noch nicht v1.0. C++20/Qt6/OpenSSL,
+Windows 10/11 x64. Stratum-V1-CPU-Mining mit Pool-Profilen/Failover,
+TLS, Temperatur-Sicherheitsstopp (fail-closed), Statistik, Benchmark
+und experimenteller OpenCL-GPU-Erkennung/Selbsttest.
 
-Mining starts only after the user presses **Mining starten** and the configured
-CPU temperature sensor reports a fresh, safe reading. The application does not
-request private keys or seed phrases. Never enter a wallet secret; configure
-only a public receiving address or pool worker name. Temperature values are
-never fabricated: without LibreHardwareMonitor sensor data, mining remains
-blocked. A sensor failure is not proof of hardware safety.
+## Ehrliche Grenzen (bitte lesen)
 
-## Build on Windows
+- **Kein Gewinnversprechen.** CPU- und GPU-Mining sind gegenüber
+  ASIC-Minern wirtschaftlich weit unterlegen. Stromkosten können jede
+  Auszahlung übersteigen; der Ertrag kann null sein.
+- **Noch kein praktischer Pool-Test:** Der Stratum-Ablauf ist gegen
+  einen lokalen Mock-Server und mit Unit-Tests geprüft, aber noch
+  nicht gegen einen echten Pool mit akzeptierten Shares belegt.
+  Das ist der letzte Schritt vor v1.0.
+- **GPU:** OpenCL-Erkennung und Kernel-Selbsttest sind vorhanden,
+  GPU-Mining ist standardmäßig **aus**, liefert noch keine Shares und
+  bleibt ohne bestandenen Selbsttest und frischen
+  GPU-Temperatursensor deaktiviert. Keine Kompatibilitätszusage für
+  bestimmte Grafikkarten.
+- Finanzanzeigen sind Schätzungen aus deinen Eingaben
+  (Leistung/Strompreis, optional Difficulty/BTC-Preis), keine
+  Auszahlungs- oder Ertragszusage. Unbekannte Werte werden als
+  unbekannt gezeigt statt erfunden.
+- Kein Solo-Mining, kein Stratum V2, keine Payout-API.
 
-Install Visual Studio 2022 C++ tools, CMake, Qt 6 (MSVC 2022 64-bit), and
-OpenSSL. From a matching developer PowerShell:
+## Installation (Windows, portable)
+
+1. `KNMiner-windows-x64.zip` aus dem GitHub-Actions-Artefakt
+   herunterladen und in einen Ordner entpacken (keine Installation,
+   kein Autostart, keine versteckten Prozesse).
+2. Optional Integrität prüfen: In der ZIP liegt `SHA256SUMS.txt`
+   mit SHA256-Prüfsummen aller enthaltenen Dateien, z. B. in
+   PowerShell: `Get-FileHash .\KNMiner.exe -Algorithm SHA256`.
+3. `KNMiner.exe` starten. Qt-, OpenSSL- und TLS-Laufzeitdateien
+   liegen im selben Ordner; nichts muss systemweit installiert
+   werden.
+4. Für den CPU-Temperatursensor muss LibreHardwareMonitor laufen.
+   Ohne frischen, plausiblen Temperaturwert bleibt Mining blockiert
+   (fail-closed) – das ist Absicht.
+
+## Pool und Wallet einrichten
+
+1. Pool-Profil anlegen: Host, Port und TLS nach den Angaben deines
+   Pools. TLS nur deaktivieren, wenn der Pool kein TLS anbietet –
+   ohne TLS sind Worker/Passwort im Klartext unterwegs.
+2. Als Worker deine **öffentliche** BTC-Empfangsadresse bzw. den vom
+   Pool vorgegebenen Worker-Namen eintragen. **Niemals** private
+   Schlüssel oder Seed-Phrasen eingeben – die App fragt nie danach.
+3. Pool-Passwort eintragen (oft einfach `x`). Es wird **nicht**
+   gespeichert, nicht exportiert und nicht ins Fehlerlog geschrieben;
+   nach einem Neustart muss es ggf. erneut eingegeben werden.
+4. Optional weitere Pool-Profile als Failover anlegen (Reihenfolge =
+   Priorität). Bei Ausfall wechselt die App mit Wartezeit zum
+   nächsten Pool und kehrt später zum Hauptpool zurück.
+5. Mining startet ausschließlich per Klick auf **Mining starten**
+   und nur mit sicherem Temperaturwert. Kein automatischer Start.
+
+## Einstellungen, Statistik, Fehlerlog
+
+- Einstellungen (ohne Passwort) liegen im App-Config-Verzeichnis
+  (`settings.txt`), Statistik in `statistics.txt`, das Fehlerlog in
+  `knminer.log` (rotierend, max. ca. 1 MiB plus eine alte Datei,
+  Passwort wird redigiert).
+- Einstellungen lassen sich exportieren/importieren (Import wird
+  validiert; Dateien mit Passwort werden abgelehnt) und auf
+  Standardwerte zurücksetzen.
+- Statistik-Export als CSV/JSON über die Dashboard-Schaltflächen.
+
+## Sicherheit
+
+- TLS mit Zertifikatsprüfung (VerifyPeer, TLS 1.2+); Zertifikatsfehler
+  werden **nicht** ignoriert, die Verbindung wird getrennt.
+- Pool-Nachrichten sind längenbegrenzt und werden validiert
+  (Job-Felder, Difficulty, Session-Reihenfolge); kaputte oder
+  überlange Nachrichten werden verworfen bzw. führen zum Failover.
+- Temperaturgrenzen mit Sicherheitsstopp; veraltete/fehlende
+  Sensordaten stoppen das Mining.
+- Keine Umgehung von Sicherheitssoftware, kein Autostart, keine
+  versteckten Hintergrundprozesse.
+
+## Aus dem Quellcode bauen (Windows)
+
+Visual Studio 2022 (C++), CMake, Qt 6 (MSVC 2022 64-bit) und OpenSSL
+installieren, dann in einer passenden Entwickler-PowerShell:
 
 ```powershell
 cmake -S . -B build -DBUILD_TESTING=ON
@@ -25,27 +92,15 @@ ctest --test-dir build -C Release --output-on-failure
 windeployqt --release build/Release/KNMiner.exe
 ```
 
-`.github/workflows/windows-build.yml` performs a Windows x64 build, runs short
-local tests (it does not mine), deploys Qt and OpenSSL TLS runtime files, and
-publishes a downloadable ZIP artifact.
+Die Tests minen nicht und verbinden sich mit keinem echten Pool;
+der Stratum-Mock-Test läuft nur gegen `127.0.0.1`.
+`.github/workflows/windows-build.yml` baut die portable Windows-x64-
+Version, führt die Tests aus und erzeugt die ZIP samt
+`SHA256SUMS.txt` als Artefakt.
 
-## Current scope and known limitations
+## Entwicklung
 
-- CPU-only SHA-256d nonce scanning with Stratum V1 share difficulty.
-- Pool TLS, reconnection, and the existing temperature fail-closed guard.
-- SHA-256d/nonce-order regression test and target/thermal tests.
-- No OpenCL/GPU backend, combined CPU/GPU mode, Qt live charts, payout API,
-  solo mining, profitability feed, or Stratum V2 yet.
-- Existing UI reports a manually entered power estimate, not measured power;
-  it does not display actual wallet credits or confirmed payouts.
-- The miner and its pool protocol have not yet been audited against a real
-  pool or validated on Windows. Do not treat successful local tests as proof
-  of a valid share or a payout.
-
-## Development status
-
-The v0.7 review found that the CPU scanner compared SHA-256d digest bytes to a
-little-endian target in the wrong order. The scanner now compares numeric
-values in the correct byte order, bounds nonce ranges at `UINT32_MAX`, and is
-compiled into the application and regression tests through one CMake target.
-Version 1.0 requirements remain incomplete.
+Zweig `dev/v0.8-stabilitaet`, PR #1 (Merge erst nach Freigabe).
+Versionen: v0.8 Stabilität, v0.9 Leistung/Hardware/GUI,
+v0.9.5 QA/Sicherheit/Paketierung, v1.0 erst nach praktischem
+Pool-Test mit akzeptierten Shares. Siehe `CHANGELOG.md`.

@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased (v0.9.5 QA/Sicherheit/Paketierung, Etappe 8)
+
+- QA/Sicherheits-Review der kritischen Pfade, gefundene Punkte behoben:
+  Pool-Zeilen jetzt längenbegrenzt (64 KiB, sonst Trennung/Failover
+  statt unbegrenztem Puffer), JSON-ID/Parameter/Methodenname validiert,
+  Difficulty-Bereich begrenzt, Job-Felder längenbegrenzt
+  (job_id/coinbase/Merkle-Branches), offene Submit-Anfragen begrenzt,
+  Submit-ID-Overflow behoben, Difficulty wird bei Poolwechsel
+  zurückgesetzt, Einstellungen/Statistik/Sensor-Ausgabe größenbegrenzt,
+  Host/Worker/Poolname mit Steuerzeichen werden verworfen.
+- TLS explizit: Zertifikatsprüfung (VerifyPeer), TLS 1.2+, TLS-Fehler
+  werden protokolliert und die Verbindung getrennt (nie ignoriert).
+- Fehlerlog in GUI (max. 500 Zeilen) und Datei `knminer.log`
+  (rotierend, ca. 1 MiB + eine alte Datei), mit Zeitstempel,
+  Steuerzeichen-Bereinigung und Passwort-Redaktion.
+- Einstellungen exportieren/importieren (validiert, Import mit
+  Passwort wird abgelehnt, Passwort wird nie exportiert) und
+  Standardwerte wiederherstellen.
+- Benchmark-Thread wird nicht mehr detached gestartet (sauberer
+  Shutdown, kein Zugriff auf zerstörte GUI).
+- Lokaler Stratum-Mock-Test (`test_stratum_mock`, nur 127.0.0.1, kein
+  echter Pool, kein echtes Mining): Subscribe/Authorize/
+  set_difficulty/Notify/Submit, Mock verifiziert die Share per
+  SHA-256d gegen das Target und akzeptiert nur die gültige;
+  ungültige Share wird abgelehnt. Plus QA-/Fuzz-Tests
+  (`test_qa_logic`) für Parser, Log-Redaktion und Import.
+- Paketierung: Version 0.9.5 in GUI, EXE-Versionsinfo und CMake;
+  portable ZIP enthält README/CHANGELOG und `SHA256SUMS.txt` mit
+  Prüfsummen aller Dateien; CI prüft TLS-Plugin und OpenSSL-DLLs.
+- README komplett auf Deutsch (Installation, Pool/Wallet,
+  Sicherheit, ehrliche Grenzen CPU/GPU vs. ASIC).
+
 ## Unreleased (v0.9 in Entwicklung, Zweig `dev/v0.8-stabilitaet`, PR #1 offen)
 
 Basis: `fix/sha256d-target-windows-ci` @ `da993d7` (v0.7-Stand + Windows-CI).
