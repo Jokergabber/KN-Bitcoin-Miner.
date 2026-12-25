@@ -1,6 +1,41 @@
 # Changelog
 
-## Unreleased (v1.0.1 Entwicklung, Etappe 14)
+## Unreleased (v1.0.1 Entwicklung, Etappe 15)
+
+- **Xelis-Modus (XelisHash v3):** Dritter Coin in derselben GUI.
+  XelisHash v3 (seit Block 3.282.150 auf dem Xelis-Mainnet aktiv)
+  ist aus der Algorithmus-Beschreibung selbst implementiert
+  (ChaCha8-Scratchpad 544 KiB, AES-Runden-Seed, zufällige
+  Speicherzugriffe, Blake3-Finalisierung) und gegen die
+  offiziellen Testvektoren des xelis-project/xelis-hash-Repos
+  (MIT) verifiziert – kein Code von dort kopiert. Xelis-Stratum
+  nach docs.xelis.io (subscribe/authorize/set_difficulty/notify/
+  submit/ping-pong, MinerWork 112 Bytes, Nonce big-endian),
+  Bech32-Adressvalidierung (`xel:`, 63 Zeichen, Prüfsumme;
+  Testnet/integrierte Adressen werden mit Erklärung abgelehnt).
+  Pool-Vorschlag `de.xelis.herominers.com:1225`, Worker `LX15Pro`;
+  das Adressfeld bleibt leer, bis Kevin eine Xelis-Wallet hat –
+  keine Adresse erfunden, keine Seeds/Keys.
+- **Dual-Modus (Monero + Xelis):** Zwei CPU-Coins gleichzeitig mit
+  einstellbarer Thread-Aufteilung (Summe wird gegen die Hardware
+  validiert), getrennte Pool-Verbindungen und getrenntes Dashboard
+  je Coin (Hashrate, Difficulty/Share-Erwartung,
+  eingereicht/akzeptiert/abgelehnt/veraltet getrennt).
+  Gemeinsamer fail-closed Temperaturschutz stoppt beide, CPU-Limit/
+  Profil gilt für beide zusammen. Ehrlicher GUI-Hinweis:
+  Aufteilung bringt keinen Mehrertrag, jeder Coin läuft langsamer.
+- **Scrollen ändert keine Einstellung:** Mausrad-Schutz gilt auch
+  für alle neuen Xelis-/Dual-Felder inkl. Slider.
+- **Tests:** 18 Tests gesamt (neu: `test_xelis_logic` mit
+  offiziellen XelisHash-v3- und Blake3-Vektoren, Adress-/
+  Protokoll-/Difficulty-Tests und Dual-Logik, `test_xelis_mock`
+  mit lokalem Mock-Pool auf 127.0.0.1 – gültige Share durch
+  Nachrechnen verifiziert und akzeptiert, ungültige abgelehnt).
+  Ehrlich: Xelis- und Dual-Modus sind praktisch noch ungetestet
+  (kein echter Pool-Test), Xelis hat einen dünnen Markt und der
+  Kurs kann schnell fallen; keine Gewinnzusage.
+
+## Etappe 14
 
 - **Monero/RandomX-Modus in derselben GUI:** Coinwahl Bitcoin
   (SHA-256d, unverändert) vs. Monero (RandomX rx/0). Offizielle

@@ -11,7 +11,9 @@ zusätzlich ein **Monero-Modus (RandomX)** in derselben GUI (Coinwahl
 oben): echte RandomX-Berechnungen über die offizielle
 tevador/RandomX-Bibliothek, CryptoNote-Stratum
 (login/job/submit/keepalived), Adressvalidierung mit Prüfsumme,
-Temperaturschutz fail-closed wie bei Bitcoin.
+Temperaturschutz fail-closed wie bei Bitcoin. Seit Etappe 15
+zusätzlich ein **Xelis-Modus (XelisHash v3)** und ein
+**Dual-Modus (Monero + Xelis gleichzeitig, Thread-Aufteilung)**.
 
 ## Ehrliche Grenzen (bitte lesen)
 
@@ -55,9 +57,19 @@ Temperaturschutz fail-closed wie bei Bitcoin.
   unter den Stromkosten liegen – keine Gewinnzusage. Nur die
   öffentliche Monero-Adresse eintragen, niemals Seed-Phrase oder
   privaten Schlüssel (wird nirgends abgefragt/gespeichert).
+- **Xelis-/Dual-Modus (Etappe 15):** Implementiert und automatisch
+  getestet (offizielle XelisHash-v3-Testvektoren, Bech32-Adress-
+  prüfung, lokaler Mock-Pool auf 127.0.0.1 mit gültiger/abgelehnter
+  Share, Dual-Aufteilung und gemeinsamer Temperaturstopp). Ein
+  echter Xelis-Pool-Test steht noch aus; das Adressfeld bleibt
+  leer, bis eine Xelis-Wallet vorhanden ist. Xelis hat einen
+  dünnen Markt – der Kurs und damit der Ertrag können schnell
+  fallen, Stromkosten können ihn übersteigen, keine Gewinnzusage.
+  Dual-Modus teilt die CPU auf zwei Coins auf und bringt dadurch
+  keinen Mehrertrag; jeder Coin läuft langsamer als allein.
 - **Scrollen ändert keine Einstellung** – das gilt auch für alle
-  neuen Monero-Felder (Spinboxen, Auswahlfelder und Slider
-  ignorieren Mausrad-Ereignisse; Etappe 13 + 14).
+  neuen Monero-/Xelis-/Dual-Felder (Spinboxen, Auswahlfelder und
+  Slider ignorieren Mausrad-Ereignisse; Etappe 13–15).
 - Kein Solo-Mining, kein Stratum V2, keine Payout-API.
 
 ## Installation (Windows, portable)
