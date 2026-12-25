@@ -22,6 +22,9 @@ if(NOT randomx_POPULATED)
     add_subdirectory(${randomx_SOURCE_DIR} ${randomx_BINARY_DIR}
                      EXCLUDE_FROM_ALL)
 endif()
+# The RandomX target exports no include directory; consumers include
+# <randomx.h> from its src/ folder.
+target_include_directories(randomx PUBLIC ${randomx_SOURCE_DIR}/src)
 
 add_library(knminer_core STATIC core.cpp)
 target_link_libraries(knminer_core PUBLIC OpenSSL::Crypto)
