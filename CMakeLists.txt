@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(KNMiner VERSION 1.0.0 LANGUAGES CXX)
+project(KNMiner VERSION 1.0.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -67,4 +67,7 @@ if(BUILD_TESTING)
 
     add_executable(test_thermal test_thermal.cpp)
     add_test(NAME thermal_guard COMMAND test_thermal)
+
+    add_executable(test_lhm_logic test_lhm_logic.cpp)
+    add_test(NAME lhm_logic COMMAND test_lhm_logic)
 endif()

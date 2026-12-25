@@ -14,8 +14,8 @@
 
 namespace kn {
 
-inline constexpr const char* kAppVersion = "1.0.0";
-inline constexpr const char* kAppVersionLabel = "1.0.0 (echter Pool-Test noch ausstehend)";
+inline constexpr const char* kAppVersion = "1.0.1";
+inline constexpr const char* kAppVersionLabel = "1.0.1 (Entwicklung, echter Pool-Test noch ausstehend)";
 
 // Hard bounds against a hostile or broken pool / config file.
 inline constexpr size_t kMaxStratumLineBytes = 65536;   // one JSON line
@@ -158,7 +158,8 @@ inline bool importSettings(std::string_view text, int maxThreads,
         "tempLimitC", "watts", "priceEurPerKwh", "activePool",
         "failoverReturnMinutes", "cpuLimitPercent", "benchmarkMhPerSec",
         "benchmarkThreads", "gpuEnabled", "gpuTempLimitC", "gpuLoadPercent",
-        "networkDifficulty", "blockRewardBtc", "btcPriceEur", "pool.count"};
+        "networkDifficulty", "blockRewardBtc", "btcPriceEur", "pool.count",
+        "lhmHost", "lhmPort", "cpuSensorId", "gpuSensorId"};
     bool anyKnown = false;
     size_t pos = 0;
     int lines = 0;

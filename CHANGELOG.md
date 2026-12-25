@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased (v1.0.1 Entwicklung, Etappe 11)
+
+- **CPU-Temperaturfehler behoben:** Ursache war, dass der Miner die
+  Temperatur nur per PowerShell/WMI (`root/LibreHardwareMonitor`)
+  abfragte. Auf Kevins LX15 Pro (Ryzen 7 5825U) lieferte WMI nichts,
+  obwohl der LibreHardwareMonitor-Webserver
+  `http://localhost:8085/data.json` den Sensor
+  `/amdcpu/0/temperature/2` („Core (Tctl/Tdie)“, `55,1 °C`) meldete –
+  GUI: „Sensor fehlt (-1 °C)“, Mining fail-closed blockiert.
+- Neue pure Logik `lhm_logic.h` (ohne Qt, ohne JSON-Abhängigkeit):
+  rekursive `Children`-Auswertung, deutsches Dezimalkomma und
+  Dezimalpunkt, Unicode-°C, CPU-Sensor-Priorität AMD/Intel
+  (Tctl/Tdie, CPU Package, Core Max …), GPU-Sensoren
+  (Hot Spot, GPU Core …), Plausibilitätsprüfung und klare Status
+  (nicht erreichbar / kein Sensor / ungültiger Wert / veraltet).
+  Neuer Test `test_lhm_logic` mit Kevins bestätigtem Sensor als
+  Regressionstest (55,1 °C), Intel-/GPU-Beispielen und
+  Fail-closed-Fällen.
+- GUI: `data.json` ist jetzt die primäre Quelle (HTTP-Timeout
+  2,5 s, Antwort größenbegrenzt), WMI nur noch Fallback.
+  LibreHardwareMonitor-Host/Port und optionale feste CPU-/GPU-
+  Sensor-ID sind einstellbar und werden gespeichert; Anzeige des
+  verwendeten Sensors mit Quelle plus Verbindungstest-Button.
+  Ohne frischen plausiblen Wert bleibt Mining blockiert.
+- Version ehrlich **1.0.1 (Entwicklung)** in GUI/EXE/CMake/README.
+  **Nicht praktisch getestet:** der Fix auf Kevins echter Hardware
+  (dafür ist der neue Build dort zu starten), echter Pool-Test und
+  GPU-Mining auf echter Hardware bleiben offen. Kein Mining,
+  keine Pool-Verbindung in dieser Etappe.
+
 ## 1.0.0 (2026-12-24, Etappe 10)
 
 - Version 1.0.0-rc1 -> **1.0.0** (GUI, EXE-Versionsinfo, CMake,

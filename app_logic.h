@@ -50,6 +50,12 @@ struct Settings {
     double networkDifficulty = 0.0;  // 0 = unknown -> no yield estimate
     double blockRewardBtc = 3.125;   // user-editable assumption for estimates
     double btcPriceEur = 0.0;        // 0 = unknown -> no EUR estimate
+    // LibreHardwareMonitor web server (data.json), Etappe 11. The WMI
+    // path alone missed Kevin's sensor; HTTP is now primary.
+    std::string lhmHost = "localhost";
+    int lhmPort = 8085;
+    std::string cpuSensorId;  // exact SensorId, empty = automatic
+    std::string gpuSensorId;  // exact SensorId, empty = automatic
 };
 
 // --- pool profiles ----------------------------------------------------------
@@ -145,6 +151,18 @@ inline Settings sanitized(Settings s, int maxThreads) {
     if (!std::isfinite(s.btcPriceEur) || s.btcPriceEur < 0 ||
         s.btcPriceEur > 1e9)
         s.btcPriceEur = 0.0;
+    // LHM host must be a plain host/IP: no scheme, path or whitespace,
+    // otherwise the data.json URL could be redirected elsewhere.
+    if (s.lhmHost.empty() || s.lhmHost.size() > 255) s.lhmHost = d.lhmHost;
+    for (unsigned char c : s.lhmHost)
+        if (c <= ' ' || c == 0x7f || c == '/' || c == ':' || c == '?' ||
+            c == '#' || c == '@') { s.lhmHost = d.lhmHost; break; }
+    if (s.lhmPort < 1 || s.lhmPort > 65535) s.lhmPort = d.lhmPort;
+    for (std::string* id : {&s.cpuSensorId, &s.gpuSensorId}) {
+        if (id->size() > 255) id->clear();
+        for (unsigned char c : *id)
+            if (c <= ' ' || c == 0x7f) { id->clear(); break; }
+    }
     s.pools = sanitizedPools(s.pools);
     if (s.pools.empty() && !s.host.empty()) {
         // Legacy single-pool settings become the primary profile.
@@ -251,6 +269,10 @@ inline std::string serializeSettings(const Settings& s) {
     out += "networkDifficulty=" + std::to_string(s.networkDifficulty) + "\n";
     out += "blockRewardBtc=" + std::to_string(s.blockRewardBtc) + "\n";
     out += "btcPriceEur=" + std::to_string(s.btcPriceEur) + "\n";
+    out += "lhmHost=" + detail::escape(s.lhmHost) + "\n";
+    out += "lhmPort=" + std::to_string(s.lhmPort) + "\n";
+    out += "cpuSensorId=" + detail::escape(s.cpuSensorId) + "\n";
+    out += "gpuSensorId=" + detail::escape(s.gpuSensorId) + "\n";
     out += "pool.count=" + std::to_string(s.pools.size()) + "\n";
     for (size_t i = 0; i < s.pools.size(); ++i) {
         const PoolProfile& p = s.pools[i];
@@ -326,6 +348,10 @@ inline Settings parseSettings(std::string_view text, int maxThreads) {
             s.blockRewardBtc = dv;
         else if (key == "btcPriceEur" && detail::parseDouble(value, dv))
             s.btcPriceEur = dv;
+        else if (key == "lhmHost" && detail::unescape(value, sv)) s.lhmHost = sv;
+        else if (key == "lhmPort" && detail::parseInt(value, iv)) s.lhmPort = iv;
+        else if (key == "cpuSensorId" && detail::unescape(value, sv)) s.cpuSensorId = sv;
+        else if (key == "gpuSensorId" && detail::unescape(value, sv)) s.gpuSensorId = sv;
         else if (key == "pool.count" && detail::parseInt(value, iv))
             poolCount = iv;
         else if (key.rfind("pool.", 0) == 0) {

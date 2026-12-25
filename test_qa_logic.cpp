@@ -72,7 +72,7 @@ int main() {
         p.port = 3334; p.tls = true; p.worker = "wallet.w1";
         s.pools = {p}; s.activePoolName = "Haupt";
         const std::string text = kn::exportSettings(s, 8);
-        CHECK(text.find("1.0.0") != std::string::npos);
+        CHECK(text.find("1.0.1") != std::string::npos);
         CHECK(text.find("rc1") == std::string::npos);
         kn::Settings back; std::string err;
         CHECK(kn::importSettings(text, 8, back, err));

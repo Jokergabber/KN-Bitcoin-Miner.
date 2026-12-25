@@ -1,6 +1,6 @@
 # KN Bitcoin Miner
 
-Version **1.0.0**. Ehrlich dazu: Der praktische Pool-Test gegen
+Version **1.0.1 (Entwicklung)**. Ehrlich dazu: Der praktische Pool-Test gegen
 einen echten Pool steht noch aus (siehe `RELEASE-CHECKLISTE.md`);
 belegt ist der Ablauf gegen einen lokalen Stratum-Mock. C++20/Qt6/OpenSSL,
 Windows 10/11 x64. Stratum-V1-CPU-Mining mit Pool-Profilen/Failover,
@@ -39,9 +39,14 @@ und experimenteller OpenCL-GPU-Erkennung/Selbsttest.
 3. `KNMiner.exe` starten. Qt-, OpenSSL- und TLS-Laufzeitdateien
    liegen im selben Ordner; nichts muss systemweit installiert
    werden.
-4. Für den CPU-Temperatursensor muss LibreHardwareMonitor laufen.
-   Ohne frischen, plausiblen Temperaturwert bleibt Mining blockiert
-   (fail-closed) – das ist Absicht.
+4. Für den CPU-Temperatursensor muss LibreHardwareMonitor laufen,
+   am besten mit aktiviertem Webserver (Standard
+   `http://localhost:8085/data.json`). Host/Port und optional eine
+   feste CPU-/GPU-Sensor-ID lassen sich in der GUI einstellen;
+   „Sensor-Verbindung testen“ prüft die Verbindung und zeigt den
+   verwendeten Sensor. WMI ist nur noch Fallback. Ohne frischen,
+   plausiblen Temperaturwert bleibt Mining blockiert (fail-closed)
+   – das ist Absicht.
 
 ## Pool und Wallet einrichten
 
@@ -108,6 +113,7 @@ CI-Workflow ist vorbereitet, braucht aber die
 
 Versionen: v0.8 Stabilität, v0.9 Leistung/Hardware/GUI,
 v0.9.5 QA/Sicherheit/Paketierung, v1.0.0-rc1 Release-Kandidat
-(Etappe 9), v1.0.0 (Etappe 10, Merge nach Kevins Freigabe;
+(Etappe 9), v1.0.0 (Etappe 10, Merge nach Kevins Freigabe),
+v1.0.1 Entwicklung (Etappe 11, Temperaturfix über LHM `data.json`;
 praktischer Pool-Test weiterhin offen). Siehe `CHANGELOG.md`,
 `RELEASE-CHECKLISTE.md` und `RELEASE-NOTES-v1.0.0.md`.
