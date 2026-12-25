@@ -159,7 +159,7 @@ inline bool importSettings(std::string_view text, int maxThreads,
         "failoverReturnMinutes", "cpuLimitPercent", "benchmarkMhPerSec",
         "benchmarkThreads", "gpuEnabled", "gpuTempLimitC", "gpuLoadPercent",
         "networkDifficulty", "blockRewardBtc", "btcPriceEur", "pool.count",
-        "lhmHost", "lhmPort", "cpuSensorId", "gpuSensorId"};
+        "lhmHost", "lhmPort", "cpuSensorId", "gpuSensorId", "stratumDebug"};
     bool anyKnown = false;
     size_t pos = 0;
     int lines = 0;

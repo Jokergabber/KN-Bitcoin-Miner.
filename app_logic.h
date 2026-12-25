@@ -56,6 +56,7 @@ struct Settings {
     int lhmPort = 8085;
     std::string cpuSensorId;  // exact SensorId, empty = automatic
     std::string gpuSensorId;  // exact SensorId, empty = automatic
+    bool stratumDebug = false;  // log Stratum traffic (redacted), Etappe 12
 };
 
 // --- pool profiles ----------------------------------------------------------
@@ -273,6 +274,7 @@ inline std::string serializeSettings(const Settings& s) {
     out += "lhmPort=" + std::to_string(s.lhmPort) + "\n";
     out += "cpuSensorId=" + detail::escape(s.cpuSensorId) + "\n";
     out += "gpuSensorId=" + detail::escape(s.gpuSensorId) + "\n";
+    out += std::string("stratumDebug=") + (s.stratumDebug ? "1" : "0") + "\n";
     out += "pool.count=" + std::to_string(s.pools.size()) + "\n";
     for (size_t i = 0; i < s.pools.size(); ++i) {
         const PoolProfile& p = s.pools[i];
@@ -352,6 +354,8 @@ inline Settings parseSettings(std::string_view text, int maxThreads) {
         else if (key == "lhmPort" && detail::parseInt(value, iv)) s.lhmPort = iv;
         else if (key == "cpuSensorId" && detail::unescape(value, sv)) s.cpuSensorId = sv;
         else if (key == "gpuSensorId" && detail::unescape(value, sv)) s.gpuSensorId = sv;
+        else if (key == "stratumDebug" && (value == "0" || value == "1"))
+            s.stratumDebug = value == "1";
         else if (key == "pool.count" && detail::parseInt(value, iv))
             poolCount = iv;
         else if (key.rfind("pool.", 0) == 0) {
@@ -492,7 +496,8 @@ inline ThermalDecision thermalDecision(double tempC, double limitC,
 
 // --- statistics -------------------------------------------------------------
 struct MiningStats {
-    uint64_t accepted = 0;
+    uint64_t submitted = 0;  // shares actually sent to the pool
+    uint64_t accepted = 0;   // pool confirmed result=true
     uint64_t rejected = 0;
     uint64_t stale = 0;
     uint64_t totalHashes = 0;

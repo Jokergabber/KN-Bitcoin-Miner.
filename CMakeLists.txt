@@ -70,4 +70,8 @@ if(BUILD_TESTING)
 
     add_executable(test_lhm_logic test_lhm_logic.cpp)
     add_test(NAME lhm_logic COMMAND test_lhm_logic)
+
+    add_executable(test_stratum_logic test_stratum_logic.cpp)
+    target_link_libraries(test_stratum_logic PRIVATE knminer_core)
+    add_test(NAME stratum_logic COMMAND test_stratum_logic)
 endif()

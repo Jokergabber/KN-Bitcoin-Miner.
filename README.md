@@ -64,6 +64,17 @@ und experimenteller OpenCL-GPU-Erkennung/Selbsttest.
    nächsten Pool und kehrt später zum Hauptpool zurück.
 5. Mining startet ausschließlich per Klick auf **Mining starten**
    und nur mit sicherem Temperaturwert. Kein automatischer Start.
+6. Bei Verbindungsproblemen hilft **Stratum-Debug ins Log**
+   (Checkbox in der GUI): Ein- und ausgehende Pool-Nachrichten werden
+   protokolliert, Passwort und Worker/Wallet dabei maskiert. Das Log
+   unterscheidet eingereichte Shares von Shares, die der Pool
+   tatsächlich akzeptiert hat. Nur Stratum V1 wird unterstützt –
+   Host, Port und TLS müssen zum Stratum-V1-Endpunkt des Pools passen.
+7. Fehlt die GPU-Temperatur, schreibt die GUI alle in `data.json`
+   gefundenen Temperatursensoren ins Log (auch per Schaltfläche
+   „Alle Temperatursensoren ins Log schreiben“). Läuft die GPU unter
+   anderem Namen, kann ihre Sensor-ID als GPU-Sensor-ID eingetragen
+   werden. Ohne GPU-Temperaturwert bleibt GPU-Mining deaktiviert.
 
 ## Einstellungen, Statistik, Fehlerlog
 
@@ -114,6 +125,7 @@ CI-Workflow ist vorbereitet, braucht aber die
 Versionen: v0.8 Stabilität, v0.9 Leistung/Hardware/GUI,
 v0.9.5 QA/Sicherheit/Paketierung, v1.0.0-rc1 Release-Kandidat
 (Etappe 9), v1.0.0 (Etappe 10, Merge nach Kevins Freigabe),
-v1.0.1 Entwicklung (Etappe 11, Temperaturfix über LHM `data.json`;
+v1.0.1 Entwicklung (Etappe 11 Temperaturfix über LHM `data.json`,
+Etappe 12 robuster Stratum-Client + GPU-Sensor-Diagnose;
 praktischer Pool-Test weiterhin offen). Siehe `CHANGELOG.md`,
 `RELEASE-CHECKLISTE.md` und `RELEASE-NOTES-v1.0.0.md`.

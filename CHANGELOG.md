@@ -1,5 +1,58 @@
 # Changelog
 
+## Unreleased (v1.0.1 Entwicklung, Etappe 12)
+
+- **Hardware-Test Etappe 11 bestätigt:** CPU-Temperatur über LHM
+  `data.json` funktioniert auf Kevins LX15 Pro (46,8 °C, Sensor
+  „Core (Tctl/Tdie)“), Benchmark 4,3244 MH/s mit 13 Threads,
+  GPU gfx90c erkannt (6,1 GiB, 8 CU, OpenCL 2.0). GPU-Temperatur-
+  sensor fehlt weiterhin (7 Temperatursensoren in `data.json`,
+  keiner davon GPU) – GPU-Mining bleibt deaktiviert.
+- **Stratum-Fehler behoben:** Der Miner meldete dauerhaft
+  „Subscribe-Antwort ungültig oder unerwartet“ und reconnectete
+  endlos. Ursachen im alten Inline-Parser: String-Request-IDs wurden
+  verworfen, `error:false` zählte als Fehler, `mining.subscribe`
+  ging mit leeren Parametern raus (manche Pools lehnen das ab),
+  nur die exakte Antwort-ID wurde akzeptiert, und asynchrone
+  Pool-Nachrichten/Server-Requests waren nicht sauber getrennt.
+  Der lokale Mock war zu brav, um das zu zeigen.
+- Neue pure Logik `stratum_logic.h`: tolerantes, begrenztes Parsen
+  echter Pool-Antwortformen (Standard-/Null-/Objekt-Subscribe,
+  ExtraNonce1 mit `0x`/Großschreibung/ungerader Länge, Größe als
+  String bis 32 Byte, `error` als null/false/Array/Objekt),
+  Zuordnung per Request-ID, Benachrichtigungen unabhängig von
+  Antworten, `client.get_version`/`show_message`/`reconnect`
+  (kein Folgen auf fremde Hosts), `mining.set_extranonce`,
+  unbekannte Methoden werden geloggt statt abzubrechen.
+  Subscribe sendet jetzt den User-Agent `KNMiner/1.0.1`.
+- **Stratum-Debug-Modus** (Checkbox, gespeichert): ein-/ausgehende
+  Nachrichten maskiert ins Log (Passwort nie, Worker/Wallet
+  gekürzt). Fehlermeldungen nennen jetzt Grund und empfangene
+  Nachricht (gekürzt/redigiert) plus Prüfpunkte Host/Port/TLS/
+  Stratum V1.
+- **GPU-Temperatur-Diagnose:** Alle Temperatursensoren aus
+  `data.json` werden mit ID/Name/Wert/Hardware/Klassifikation
+  erfasst und bei fehlendem GPU-Sensor ins Log geschrieben
+  (Schaltfläche zum erneuten Schreiben). Integrierte AMD-GPUs
+  (`/gpu-amd/…`, `/amdgpu/…`, Radeon-/Graphics-Hardware) werden
+  erkannt; eine manuell eingetragene Sensor-ID darf jetzt jeden
+  gelieferten Sensor benennen. Keine erfundenen Werte, Sperre bei
+  fehlenden/veralteten Daten bleibt. AMD ADL wurde geprüft, aber
+  nicht eingebaut (versionsabhängige ABI, ohne Testhardware zu
+  riskant) – LHM bleibt die unterstützte Quelle.
+- **QA:** Neuer Test `test_stratum_logic` (simulierte echte
+  Pool-Antworten, Fragmentierung byteweise, mehrere Zeilen/CRLF,
+  Benachrichtigungen vor Subscribe-Antwort), Stratum-Mock um
+  diese Formen erweitert, LHM-Tests um Sensorliste/manuelle ID/
+  integrierte GPU ergänzt. GUI zählt jetzt eingereichte Shares
+  getrennt von pool-akzeptierten. SHA-256d-Genesis-Vektor und
+  Benchmark-Formel erneut verifiziert.
+- **Nicht praktisch getestet:** Verbindung zu Kevins echtem Pool
+  (Host/Port hier unbekannt) und GPU-Temperatur auf seiner
+  Hardware. Kein Mining und keine echte Pool-Verbindung in dieser
+  Etappe; der nächste Hardware-Test zeigt, ob Subscribe/Authorize
+  jetzt durchlaufen (Debug-Log hilft bei der Diagnose).
+
 ## Unreleased (v1.0.1 Entwicklung, Etappe 11)
 
 - **CPU-Temperaturfehler behoben:** Ursache war, dass der Miner die

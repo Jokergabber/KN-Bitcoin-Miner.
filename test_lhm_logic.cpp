@@ -124,6 +124,40 @@ int main() {
         CHECK(d.lhmHost == "localhost" && d.lhmPort == 8085);
     }
 
+
+    // --- Etappe 12: sensor list / integrated GPU / manual any-id ---
+    {
+        // Kevin-like: 7 temperature sensors, none of them a GPU sensor.
+        // The list must show all of them for diagnosis, GPU stays
+        // NoSensor (fail-closed, no invented value).
+        const std::string json = R"JSON({"Children":[{"Text":"AMD Ryzen 7 5825U","HardwareId":"/amdcpu/0","Children":[
+          {"Text":"Core (Tctl/Tdie)","SensorId":"/amdcpu/0/temperature/2","Type":"Temperature","Value":"46,8 \u00b0C","Children":[]},
+          {"Text":"Core #1","SensorId":"/amdcpu/0/temperature/3","Type":"Temperature","Value":"45,0 \u00b0C","Children":[]}
+        ]},{"Text":"Mainboard","HardwareId":"/lpc/nct6798d/0","Children":[
+          {"Text":"Temperature #1","SensorId":"/lpc/nct6798d/0/temperature/0","Type":"Temperature","Value":"38,0 \u00b0C","Children":[]}
+        ]}]})JSON";
+        const kn::LhmResult r = kn::parseLhmDataJson(json);
+        CHECK(r.cpuStatus == kn::LhmStatus::Ok && r.cpu.valueC == 46.8);
+        CHECK(r.gpuStatus == kn::LhmStatus::NoSensor && !r.gpu.valid);
+        CHECK(r.allTemperatureSensors.size() == 3);
+        CHECK(r.allTemperatureSensors[0].classification == "CPU");
+        CHECK(r.allTemperatureSensors[2].classification == "sonstige");
+        // Manual GPU selection may name a delivered sensor directly.
+        const kn::LhmResult manual = kn::parseLhmDataJson(
+            json, "", "/lpc/nct6798d/0/temperature/0");
+        CHECK(manual.gpuStatus == kn::LhmStatus::Ok &&
+              manual.gpu.valueC == 38.0);
+        // Integrated AMD GPU as newer LHM exposes it: /gpu-amd/0.
+        const std::string gpuJson = R"JSON({"Children":[
+          {"Text":"AMD Radeon Graphics","HardwareId":"/gpu-amd/0","Children":[
+            {"Text":"GPU Core","SensorId":"/gpu-amd/0/temperature/0","Type":"Temperature","Value":"52,5 \u00b0C","Children":[]}
+          ]}]})JSON";
+        const kn::LhmResult g = kn::parseLhmDataJson(gpuJson);
+        CHECK(g.gpuStatus == kn::LhmStatus::Ok && g.gpu.valueC == 52.5);
+        CHECK(g.allTemperatureSensors.size() == 1 &&
+              g.allTemperatureSensors[0].classification == "GPU");
+    }
+
     if (failures) { std::printf("%d check(s) failed\n", failures); return 1; }
     std::printf("lhm_logic ok\n");
     return 0;

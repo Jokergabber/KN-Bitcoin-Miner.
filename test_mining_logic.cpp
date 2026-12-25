@@ -61,7 +61,7 @@ int main() {
     CHECK(encodeExtraNonce2(255, 1, en2) && en2[0] == 255);
     CHECK(!encodeExtraNonce2(256, 1, en2));
     CHECK(!encodeExtraNonce2(0, 0, en2));
-    CHECK(!encodeExtraNonce2(0, 17, en2));
+    CHECK(!encodeExtraNonce2(0, 33, en2));
     CHECK(encodeExtraNonce2(UINT64_MAX, 16, en2));
     CHECK(toHex(en2.data(), en2.size()) == "0000000000000000ffffffffffffffff");
 
@@ -100,7 +100,7 @@ int main() {
     CHECK(validSubscribeResult("aabbccdd", 4));
     CHECK(validSubscribeResult("", 8));
     CHECK(!validSubscribeResult("aabb", 0));
-    CHECK(!validSubscribeResult("aabb", 17));
+    CHECK(!validSubscribeResult("aabb", 33));
     CHECK(!validSubscribeResult("aab", 4));
     CHECK(!validSubscribeResult(std::string(66, 'a'), 4));
 

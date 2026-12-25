@@ -52,12 +52,27 @@ struct LhmReading {
     std::string sensorName; // e.g. Core (Tctl/Tdie)
 };
 
+// One temperature sensor as delivered by LHM, for diagnostics: Kevin's
+// data.json contained 7 temperature sensors but none classified as GPU,
+// so the GUI can now list them all (id, name, value, hardware) instead
+// of only saying "no GPU sensor". Values are reported, never invented.
+struct LhmSensorInfo {
+    std::string sensorId;
+    std::string sensorName;
+    std::string hardwareId;
+    std::string hardwareName;
+    double valueC = -1.0;
+    bool plausible = false;
+    std::string classification;  // "CPU", "GPU" or "sonstige"
+};
+
 struct LhmResult {
     LhmStatus cpuStatus = LhmStatus::NoSensor;
     LhmStatus gpuStatus = LhmStatus::NoSensor;
     LhmReading cpu;
     LhmReading gpu;
     size_t temperatureSensorsSeen = 0;
+    std::vector<LhmSensorInfo> allTemperatureSensors;
 };
 
 // Plausible hardware temperature. Anything outside is treated as invalid
@@ -324,15 +339,20 @@ inline int gpuPriority(const std::string& idLower, const std::string& nameLower)
 }
 
 inline void collectSensors(const Json& node, const std::string& ancestorHardwareId,
+                           const std::string& ancestorHardwareName,
                            std::vector<Candidate>& cpu,
-                           std::vector<Candidate>& gpu, size_t& seen) {
+                           std::vector<Candidate>& gpu, size_t& seen,
+                           std::vector<LhmSensorInfo>& all) {
     if (node.type == Json::Type::Array) {
         for (const auto& child : node.array)
-            collectSensors(child, ancestorHardwareId, cpu, gpu, seen);
+            collectSensors(child, ancestorHardwareId, ancestorHardwareName,
+                           cpu, gpu, seen, all);
         return;
     }
     if (node.type != Json::Type::Object) return;
     std::string hardwareId = jsonText(node, "HardwareId");
+    std::string hardwareName = ancestorHardwareName;
+    if (!hardwareId.empty()) hardwareName = jsonText(node, "Text");
     if (hardwareId.empty()) hardwareId = ancestorHardwareId;
     const std::string sensorId = [&] {
         std::string id = jsonText(node, "SensorId");
@@ -362,10 +382,29 @@ inline void collectSensors(const Json& node, const std::string& ancestorHardware
         const std::string idLower = lower(sensorId);
         const std::string hwLower = lower(hardwareId);
         const std::string nameLower = lower(name);
+        const std::string hwNameLower = lower(hardwareName);
         const bool isCpu = contains(idLower, "/amdcpu/") || contains(idLower, "/intelcpu/") ||
                            contains(hwLower, "/amdcpu/") || contains(hwLower, "/intelcpu/");
-        const bool isGpu = contains(idLower, "gpu") || contains(hwLower, "gpu");
-        if (isCpu && !isGpu) {
+        // Integrated AMD GPUs appear as /gpu-amd/0 (newer LHM) or
+        // /amdgpu/0; NVIDIA as /gpu-nvidia/0, Intel as /gpu-intel/0.
+        // A sensor literally named "GPU ..." under graphics hardware
+        // also counts. The CPU package sensor must never become "GPU".
+        const bool isGpu = !isCpu &&
+            (contains(idLower, "gpu") || contains(hwLower, "gpu") ||
+             contains(hwNameLower, "radeon") ||
+             contains(hwNameLower, "geforce") ||
+             contains(hwNameLower, "graphics") ||
+             nameLower.rfind("gpu", 0) == 0);
+        LhmSensorInfo info;
+        info.sensorId = sensorId;
+        info.sensorName = cand.reading.sensorName;
+        info.hardwareId = hardwareId;
+        info.hardwareName = hardwareName;
+        info.valueC = cand.reading.valueC;
+        info.plausible = cand.plausible;
+        info.classification = isCpu ? "CPU" : (isGpu ? "GPU" : "sonstige");
+        all.push_back(info);
+        if (isCpu) {
             cand.priority = cpuPriority(idLower, nameLower);
             cpu.push_back(cand);
         } else if (isGpu) {
@@ -374,7 +413,7 @@ inline void collectSensors(const Json& node, const std::string& ancestorHardware
         }
     }
     if (const Json* children = node.find("Children"))
-        collectSensors(*children, hardwareId, cpu, gpu, seen);
+        collectSensors(*children, hardwareId, hardwareName, cpu, gpu, seen, all);
     // Some LHM variants nest hardware below other keys; Children is the
     // documented shape, so other keys are deliberately not traversed.
 }
@@ -433,9 +472,30 @@ inline LhmResult parseLhmDataJson(std::string_view body,
         return result;
     }
     std::vector<detail::Candidate> cpu, gpu;
-    detail::collectSensors(root, {}, cpu, gpu, result.temperatureSensorsSeen);
+    detail::collectSensors(root, {}, {}, cpu, gpu,
+                           result.temperatureSensorsSeen,
+                           result.allTemperatureSensors);
     detail::pickBest(cpu, manualCpuSensorId, result.cpu, result.cpuStatus);
     detail::pickBest(gpu, manualGpuSensorId, result.gpu, result.gpuStatus);
+    // Manual selection may name any delivered sensor (e.g. an integrated
+    // GPU sensor LHM exposes under an unexpected id/name). Honour the
+    // exact id from the full list; plausibility still applies.
+    auto manualFromAll = [&](const std::string& id, LhmReading& out,
+                             LhmStatus& status) {
+        if (id.empty() || status == LhmStatus::Ok) return;
+        for (const auto& info : result.allTemperatureSensors) {
+            if (info.sensorId != id) continue;
+            out.valid = info.plausible;
+            out.valueC = info.valueC;
+            out.sensorId = info.sensorId;
+            out.sensorName = info.sensorName;
+            status = info.plausible ? LhmStatus::Ok
+                                    : LhmStatus::InvalidValue;
+            return;
+        }
+    };
+    manualFromAll(manualCpuSensorId, result.cpu, result.cpuStatus);
+    manualFromAll(manualGpuSensorId, result.gpu, result.gpuStatus);
     return result;
 }
 
