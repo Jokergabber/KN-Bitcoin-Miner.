@@ -1,5 +1,48 @@
 # Changelog
 
+## Unreleased (v1.0.1 Entwicklung, Etappe 13)
+
+- **Hardware-Test Etappe 12 bestätigt:** Stratum funktioniert gegen
+  Kevins echten Pool (Job `mining.notify`, Pool-Difficulty 10000,
+  Authorize `result:true`, „Autorisierung ok“). Akzeptierte Share
+  steht aus: erwartete Zeit bei Difficulty 10000 und 4,3244 MH/s
+  ca. 115 Tage (statistischer Mittelwert, keine Zusage).
+- **Hashrate-Diskrepanz erklärt:** Mining zeigte ~0,85 MH/s statt
+  Benchmark 4,3244 MH/s. Ursache war kein Scanner-Fehler, sondern
+  ein unbemerkt verstelltes CPU-Limit (30 % aktiv bei ~47 °C, also
+  kein Thermal-Throttling; bei 100 % Limit maß Kevin 4,13–4,24 MH/s,
+  nahe Benchmark). Einstellungen änderten sich beim Scrollen:
+  Mausrad über Spinboxen in der Scrollfläche verstellte Werte
+  (LHM-Port 8085 → 8091, GPU-Stopp 80 → 66 °C, GPU-Last 96 → 70–86 %,
+  CPU-Limit). **Fix:** Alle Spinboxen/Auswahlfelder ignorieren
+  Mausrad-Ereignisse; Scrollen scrollt die Seite, Werte ändern sich
+  nur per Klick/Tastatur.
+- **Dashboard-Erklärung:** Aktive Threads, Profil, Basis- und
+  Effektiv-Limit (inkl. Temperatur-Drosselung) und die aus dem
+  gespeicherten Benchmark erwartete Hashrate werden angezeigt.
+  Aktuelle Hashrate wird mit dem echten Messintervall berechnet
+  statt pauschal 1 s anzunehmen.
+- **Scanner optimiert (gleiche Engine für Mining und Benchmark):**
+  Midstate des ersten Header-Blocks + zwei SHA-256-Kompressionen pro
+  Nonce über OpenSSL `SHA256_Transform` (SHA-NI) statt EVP-Kontext-
+  Kopie pro Nonce. In der Build-VM relativ gemessen: 2,24 → ~6,8 MH/s
+  (1 Thread). Exakte Hashzählung auch an der Nonce-Grenze
+  (`scan_counted`), Batch 8192. Korrektheit über Genesis-Vektor,
+  Target-Byteordnung und OpenSSL-Vergleich in den Tests gepinnt.
+- **Difficulty-UX:** Dashboard zeigt Pool-Difficulty und erwartete
+  Zeit bis zu einer Share (Difficulty × 2^32 / Hashrate) mit
+  Warnung bei unrealistischer Erwartung (> 7 Tage) und Hinweis auf
+  Vardiff/Niedrig-Difficulty-Port des Pools (Pool wird nicht geraten).
+  Eingereicht vs. pool-akzeptiert bleibt getrennt.
+- **LHM-Port-UX:** Feld zeigt „Standard: 8085“; bei nicht erreichbarem
+  Server nennt die Meldung den konkreten Prüfpunkt (Standard-Port
+  bzw. LHM-Webserver). Der Port wird nie automatisch gewechselt;
+  fail-closed bleibt.
+- **Tests:** Alle 14 Tests lokal mit `-DNDEBUG -Wall -Wextra`
+  bestanden, keine Warnungen; neue Checks für Share-ETA, Duty-
+  Erklärung/erwartete Hashrate, Port-Validierung/Hinweis und exakte
+  Hashzählung. Kein Mining/keine Pool-Verbindung in dieser Etappe.
+
 ## Unreleased (v1.0.1 Entwicklung, Etappe 12)
 
 - **Hardware-Test Etappe 11 bestätigt:** CPU-Temperatur über LHM

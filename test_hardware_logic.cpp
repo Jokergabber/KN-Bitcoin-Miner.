@@ -122,6 +122,33 @@ int main() {
     CHECK(bad.benchmarkMhPerSec == 0.0);
     CHECK(bad.benchmarkThreads == 0);
 
+    // --- share ETA (Etappe 13): Kevin's real numbers -------------------------
+    // Difficulty 10000 at 0.85 MH/s: ~1.6 years expected; at
+    // benchmark speed still ~115 days. Formula: d * 2^32 / hashrate.
+    const double etaKevin = kn::expectedShareSeconds(10000, 0.85);
+    CHECK(etaKevin > 1.5 * 31557600.0 && etaKevin < 1.7 * 31557600.0);  // ~1.6 Jahre
+    CHECK(kn::shareEtaUnrealistic(10000, 0.85));
+    CHECK(kn::shareEtaUnrealistic(10000, 4.3244));
+    CHECK(!kn::shareEtaUnrealistic(1, 4.3244));
+    CHECK(std::fabs(kn::expectedShareSeconds(1, 4.294967296) - 1000.0) < 1e-6);
+    CHECK(kn::expectedShareSeconds(0, 1) < 0);
+    CHECK(kn::expectedShareSeconds(10, 0) < 0);
+    CHECK(kn::formatShareEta(10000, 0.85).find("Jahre") != std::string::npos);
+    CHECK(kn::formatShareEta(1, 100).find("Sekunden") != std::string::npos);
+    CHECK(kn::formatShareEta(0, 0).find("unbekannt") != std::string::npos);
+
+    // --- duty explanation / expected hashrate --------------------------------
+    CHECK(kn::dutyExplanation(3, 30, 30).find("Manuell") != std::string::npos);
+    CHECK(kn::dutyExplanation(3, 30, 30).find("30 %") != std::string::npos);
+    CHECK(kn::dutyExplanation(2, 100, 25).find("Drosselung") !=
+          std::string::npos);
+    // 20 % duty of the 4.3244 MH/s benchmark is 0.8649 MH/s: exactly the
+    // order Kevin saw, i.e. a limit, not a scanner bug.
+    CHECK(std::fabs(kn::expectedMhPerSec(4.3244, 13, 13, 20) - 0.86488) <
+          1e-9);
+    CHECK(kn::expectedMhPerSec(0, 13, 13, 100) == 0.0);
+    CHECK(kn::expectedMhPerSec(4.3244, 0, 13, 100) == 0.0);
+
     if (failures == 0) std::printf("test_hardware_logic: alle Checks ok\n");
     return failures == 0 ? 0 : 1;
 }

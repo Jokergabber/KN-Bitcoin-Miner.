@@ -515,4 +515,21 @@ struct MiningStats {
     }
 };
 
+// --- LibreHardwareMonitor port UX (Etappe 13) -------------------------------
+// Kevin's port silently changed 8085 -> 8091 (mouse wheel over the
+// spinbox while scrolling); the GUI now blocks wheel changes, and this
+// hint names the concrete check instead of a generic failure. The port
+// is never switched automatically.
+inline bool validLhmPort(int port) { return port >= 1 && port <= 65535; }
+
+inline std::string lhmPortHint(int port) {
+    if (port == 8085)
+        return "Standard-Port 8085: Läuft LibreHardwareMonitor mit "
+               "aktiviertem Webserver (Options > Remote Web Server)?";
+    return "Port " + std::to_string(port) +
+           " ist nicht der Standard-Port 8085. Falls du ihn nicht "
+           "absichtlich geändert hast (z. B. Mausrad), stelle ihn "
+           "zurück auf 8085 und teste die Verbindung erneut.";
+}
+
 }  // namespace kn

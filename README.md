@@ -1,8 +1,9 @@
 # KN Bitcoin Miner
 
-Version **1.0.1 (Entwicklung)**. Ehrlich dazu: Der praktische Pool-Test gegen
-einen echten Pool steht noch aus (siehe `RELEASE-CHECKLISTE.md`);
-belegt ist der Ablauf gegen einen lokalen Stratum-Mock. C++20/Qt6/OpenSSL,
+Version **1.0.1 (Entwicklung)**. Ehrlich dazu: Verbindung, Job-Empfang
+und Autorisierung gegen einen echten Pool sind seit Etappe 12/13 auf
+echter Hardware belegt; eine pool-akzeptierte Share steht noch aus
+(Pool-Difficulty 10000 ist für eine CPU statistisch sehr hoch). C++20/Qt6/OpenSSL,
 Windows 10/11 x64. Stratum-V1-CPU-Mining mit Pool-Profilen/Failover,
 TLS, Temperatur-Sicherheitsstopp (fail-closed), Statistik, Benchmark
 und experimenteller OpenCL-GPU-Erkennung/Selbsttest.
@@ -12,10 +13,19 @@ und experimenteller OpenCL-GPU-Erkennung/Selbsttest.
 - **Kein Gewinnversprechen.** CPU- und GPU-Mining sind gegenüber
   ASIC-Minern wirtschaftlich weit unterlegen. Stromkosten können jede
   Auszahlung übersteigen; der Ertrag kann null sein.
-- **Noch kein praktischer Pool-Test:** Der Stratum-Ablauf ist gegen
-  einen lokalen Mock-Server und mit Unit-Tests geprüft, aber noch
-  nicht gegen einen echten Pool mit akzeptierten Shares belegt.
-  Dieser praktische Nachweis steht noch aus.
+- **Pool-Test teilweise belegt:** Subscribe/Authorize/Job gegen einen
+  echten Pool funktionieren (Etappe 12/13, echte Hardware). Eine
+  pool-akzeptierte Share ist noch nicht belegt: Bei Difficulty 10000
+  und ~4 MH/s liegt die erwartete Zeit bis zu einer Share bei
+  ~115 Tagen (statistischer Mittelwert). Das Dashboard zeigt diese
+  Erwartung und warnt; prüfe beim Pool Vardiff bzw. einen Port für
+  niedrige Difficulty.
+- **Einstellungen und Mausrad:** Scrollen ändert keine Einstellungen
+  mehr. Spinboxen/Auswahlfelder ignorieren Mausrad-Ereignisse
+  (Etappe 13); Werte ändern sich nur per Klick/Tastatur. Das
+  Dashboard zeigt aktive Threads, Profil, Basis-/Effektiv-Limit und
+  die aus dem Benchmark erwartete Hashrate, damit ein Limit nicht
+  wie ein Hashrate-Fehler aussieht.
 - **GPU:** OpenCL-Erkennung, Kernel-Selbsttest und GPU-Shares sind
   verdrahtet, GPU-Mining ist aber standardmäßig **aus** und bleibt
   ohne explizite Aktivierung, bestandenen Selbsttest auf dem Gerät

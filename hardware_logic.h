@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <set>
 #include <string>
 #include <string_view>
@@ -184,6 +185,79 @@ inline double scalingEfficiency(const BenchmarkResult& single,
         single.mhPerSec() <= 0)
         return 0.0;
     return multi.mhPerSec() / (single.mhPerSec() * multi.threads);
+}
+
+// --- share ETA (Etappe 13) --------------------------------------------------
+// Expected hashes for one share at pool difficulty d is d * 2^32 (the
+// difficulty-1 target). This is a statistical mean, not a promise: a
+// share can come much earlier or much later (Poisson process).
+inline double expectedShareSeconds(double difficulty, double mhPerSec) {
+    if (!std::isfinite(difficulty) || !std::isfinite(mhPerSec) ||
+        difficulty <= 0 || mhPerSec <= 0)
+        return -1.0;
+    return difficulty * 4294967296.0 / (mhPerSec * 1e6);
+}
+
+// German, honest duration text for the expected time to one share.
+inline std::string formatShareEta(double difficulty, double mhPerSec) {
+    const double sec = expectedShareSeconds(difficulty, mhPerSec);
+    if (sec < 0) return "unbekannt (Hashrate/Difficulty fehlt)";
+    char buf[96];
+    if (sec < 120)
+        std::snprintf(buf, sizeof(buf), "ca. %.0f Sekunden", sec);
+    else if (sec < 7200)
+        std::snprintf(buf, sizeof(buf), "ca. %.1f Minuten", sec / 60.0);
+    else if (sec < 172800)
+        std::snprintf(buf, sizeof(buf), "ca. %.1f Stunden", sec / 3600.0);
+    else if (sec < 7776000)
+        std::snprintf(buf, sizeof(buf), "ca. %.1f Tage", sec / 86400.0);
+    else if (sec < 3155760000.0)
+        std::snprintf(buf, sizeof(buf), "ca. %.1f Jahre", sec / 31557600.0);
+    else
+        std::snprintf(buf, sizeof(buf), "ca. %.0f Jahre", sec / 31557600.0);
+    return buf;
+}
+
+// True when a share is statistically unrealistic on a human timescale
+// (expected wait over a week): the GUI then warns and points at the
+// pool's vardiff / low-difficulty port instead of letting the user wait
+// silently. The pool itself is never guessed here.
+inline bool shareEtaUnrealistic(double difficulty, double mhPerSec) {
+    const double sec = expectedShareSeconds(difficulty, mhPerSec);
+    return sec > 7.0 * 86400.0;
+}
+
+// Why is the effective CPU duty what it is? Pure explanation for the
+// dashboard so a scrolled/manual limit is visible instead of looking
+// like a hashrate bug. profile: 0 Energiesparen, 1 Ausgewogen,
+// 2 Leistung, 3 Manuell.
+inline std::string dutyExplanation(int profile, int baseDutyPercent,
+                                   int effectiveDutyPercent) {
+    const char* name = profile == 0   ? "Energiesparen"
+                       : profile == 1 ? "Ausgewogen"
+                       : profile == 2 ? "Leistung"
+                                      : "Manuell";
+    std::string out = "Profil ";
+    out += name;
+    out += ", Basis-Limit " + std::to_string(baseDutyPercent) + " %";
+    if (effectiveDutyPercent < baseDutyPercent)
+        out += ", durch Temperatur-Drosselung effektiv " +
+               std::to_string(effectiveDutyPercent) + " %";
+    else
+        out += ", effektiv " + std::to_string(effectiveDutyPercent) + " %";
+    return out;
+}
+
+// Expected mining hashrate from a saved benchmark, scaled by thread
+// count and duty. 0 when no usable benchmark exists (nothing invented).
+inline double expectedMhPerSec(double benchmarkMhPerSec, int benchmarkThreads,
+                               int activeThreads, int dutyPercent) {
+    if (!std::isfinite(benchmarkMhPerSec) || benchmarkMhPerSec <= 0 ||
+        benchmarkThreads <= 0 || activeThreads <= 0 || dutyPercent <= 0)
+        return 0.0;
+    return benchmarkMhPerSec * double(activeThreads) /
+           double(benchmarkThreads) * double(std::min(dutyPercent, 100)) /
+           100.0;
 }
 
 }  // namespace kn
