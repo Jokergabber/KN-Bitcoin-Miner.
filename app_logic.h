@@ -57,6 +57,17 @@ struct Settings {
     std::string cpuSensorId;  // exact SensorId, empty = automatic
     std::string gpuSensorId;  // exact SensorId, empty = automatic
     bool stratumDebug = false;  // log Stratum traffic (redacted), Etappe 12
+    // Monero/RandomX mode (Etappe 14). coin: 0 = Bitcoin, 1 = Monero.
+    // The Monero address is public (payout target), never a secret.
+    int coin = 0;
+    std::string moneroHost = "de.monero.herominers.com";
+    int moneroPort = 1111;
+    bool moneroTls = false;
+    std::string moneroAddress =
+        "46npDJALdFvLAngwYWFPaLL3YW28SxtmWR6N8cQJU1C1DPS17D69Ju3e1GQUsvbstk"
+        "EPQFmpGjSmCZDyNfSQiHzJPHHq7Ke";
+    std::string moneroWorker = "LX15Pro";
+    bool moneroFastMode = true;  // dataset ~2 GB, falls back to light
 };
 
 // --- pool profiles ----------------------------------------------------------
@@ -164,6 +175,18 @@ inline Settings sanitized(Settings s, int maxThreads) {
         for (unsigned char c : *id)
             if (c <= ' ' || c == 0x7f) { id->clear(); break; }
     }
+    if (s.coin < 0 || s.coin > 1) s.coin = d.coin;
+    if (s.moneroHost.empty() || s.moneroHost.size() > 255)
+        s.moneroHost = d.moneroHost;
+    for (unsigned char c : s.moneroHost)
+        if (c <= ' ' || c == 0x7f) { s.moneroHost = d.moneroHost; break; }
+    if (s.moneroPort < 1 || s.moneroPort > 65535) s.moneroPort = d.moneroPort;
+    if (s.moneroAddress.size() > 128) s.moneroAddress.clear();
+    for (unsigned char c : s.moneroAddress)
+        if (c <= ' ' || c == 0x7f) { s.moneroAddress.clear(); break; }
+    if (s.moneroWorker.size() > 64) s.moneroWorker = d.moneroWorker;
+    for (unsigned char c : s.moneroWorker)
+        if (c < ' ' || c == 0x7f) { s.moneroWorker = d.moneroWorker; break; }
     s.pools = sanitizedPools(s.pools);
     if (s.pools.empty() && !s.host.empty()) {
         // Legacy single-pool settings become the primary profile.
@@ -275,6 +298,13 @@ inline std::string serializeSettings(const Settings& s) {
     out += "cpuSensorId=" + detail::escape(s.cpuSensorId) + "\n";
     out += "gpuSensorId=" + detail::escape(s.gpuSensorId) + "\n";
     out += std::string("stratumDebug=") + (s.stratumDebug ? "1" : "0") + "\n";
+    out += "coin=" + std::to_string(s.coin) + "\n";
+    out += "moneroHost=" + detail::escape(s.moneroHost) + "\n";
+    out += "moneroPort=" + std::to_string(s.moneroPort) + "\n";
+    out += std::string("moneroTls=") + (s.moneroTls ? "1" : "0") + "\n";
+    out += "moneroAddress=" + detail::escape(s.moneroAddress) + "\n";
+    out += "moneroWorker=" + detail::escape(s.moneroWorker) + "\n";
+    out += std::string("moneroFastMode=") + (s.moneroFastMode ? "1" : "0") + "\n";
     out += "pool.count=" + std::to_string(s.pools.size()) + "\n";
     for (size_t i = 0; i < s.pools.size(); ++i) {
         const PoolProfile& p = s.pools[i];
@@ -356,6 +386,19 @@ inline Settings parseSettings(std::string_view text, int maxThreads) {
         else if (key == "gpuSensorId" && detail::unescape(value, sv)) s.gpuSensorId = sv;
         else if (key == "stratumDebug" && (value == "0" || value == "1"))
             s.stratumDebug = value == "1";
+        else if (key == "coin" && detail::parseInt(value, iv)) s.coin = iv;
+        else if (key == "moneroHost" && detail::unescape(value, sv))
+            s.moneroHost = sv;
+        else if (key == "moneroPort" && detail::parseInt(value, iv))
+            s.moneroPort = iv;
+        else if (key == "moneroTls" && (value == "0" || value == "1"))
+            s.moneroTls = value == "1";
+        else if (key == "moneroAddress" && detail::unescape(value, sv))
+            s.moneroAddress = sv;
+        else if (key == "moneroWorker" && detail::unescape(value, sv))
+            s.moneroWorker = sv;
+        else if (key == "moneroFastMode" && (value == "0" || value == "1"))
+            s.moneroFastMode = value == "1";
         else if (key == "pool.count" && detail::parseInt(value, iv))
             poolCount = iv;
         else if (key.rfind("pool.", 0) == 0) {

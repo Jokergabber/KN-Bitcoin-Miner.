@@ -6,7 +6,12 @@ echter Hardware belegt; eine pool-akzeptierte Share steht noch aus
 (Pool-Difficulty 10000 ist für eine CPU statistisch sehr hoch). C++20/Qt6/OpenSSL,
 Windows 10/11 x64. Stratum-V1-CPU-Mining mit Pool-Profilen/Failover,
 TLS, Temperatur-Sicherheitsstopp (fail-closed), Statistik, Benchmark
-und experimenteller OpenCL-GPU-Erkennung/Selbsttest.
+und experimenteller OpenCL-GPU-Erkennung/Selbsttest. Seit Etappe 14
+zusätzlich ein **Monero-Modus (RandomX)** in derselben GUI (Coinwahl
+oben): echte RandomX-Berechnungen über die offizielle
+tevador/RandomX-Bibliothek, CryptoNote-Stratum
+(login/job/submit/keepalived), Adressvalidierung mit Prüfsumme,
+Temperaturschutz fail-closed wie bei Bitcoin.
 
 ## Ehrliche Grenzen (bitte lesen)
 
@@ -36,6 +41,23 @@ und experimenteller OpenCL-GPU-Erkennung/Selbsttest.
   (Leistung/Strompreis, optional Difficulty/BTC-Preis), keine
   Auszahlungs- oder Ertragszusage. Unbekannte Werte werden als
   unbekannt gezeigt statt erfunden.
+- **Monero-Modus (Etappe 14):** Implementiert und automatisch
+  getestet (Adressvalidierung inkl. Prüfsumme, Target/Difficulty,
+  Job-Parsing, offizieller RandomX-Testvektor, lokaler Mock-Pool auf
+  127.0.0.1 mit gültiger/abgelehnter Share). Ein echter Monero-
+  Pool-Test steht noch aus. Fast-Mode baut ein ~2-GB-Dataset auf
+  (dauert, braucht RAM), Light-Mode nutzt einen 256-MB-Cache und ist
+  langsamer; Huge Pages werden versucht und fallen sonst zurück.
+  RandomX-Bibliothek: tevador/RandomX v1.2.3 (die von Monero
+  ausgelieferte Version), BSD-3-Clause-Lizenz, per CMake
+  FetchContent gepinnt eingebunden. Ertrag ist klein, hängt von
+  Pool-Difficulty, Gebühren, Kurs und Auszahlungsgrenze ab und kann
+  unter den Stromkosten liegen – keine Gewinnzusage. Nur die
+  öffentliche Monero-Adresse eintragen, niemals Seed-Phrase oder
+  privaten Schlüssel (wird nirgends abgefragt/gespeichert).
+- **Scrollen ändert keine Einstellung** – das gilt auch für alle
+  neuen Monero-Felder (Spinboxen, Auswahlfelder und Slider
+  ignorieren Mausrad-Ereignisse; Etappe 13 + 14).
 - Kein Solo-Mining, kein Stratum V2, keine Payout-API.
 
 ## Installation (Windows, portable)

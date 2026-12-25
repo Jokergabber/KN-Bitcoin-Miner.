@@ -1,6 +1,37 @@
 # Changelog
 
-## Unreleased (v1.0.1 Entwicklung, Etappe 13)
+## Unreleased (v1.0.1 Entwicklung, Etappe 14)
+
+- **Monero/RandomX-Modus in derselben GUI:** Coinwahl Bitcoin
+  (SHA-256d, unverändert) vs. Monero (RandomX rx/0). Offizielle
+  tevador/RandomX-Bibliothek v1.2.3 (BSD-3-Clause) per CMake
+  FetchContent gepinnt; Light-Mode (256 MB Cache) und Fast-Mode
+  (~2 GB Dataset, Huge Pages optional mit Rückfall), Threads/
+  Profile/CPU-Limit und Temperaturschutz fail-closed wie bei
+  Bitcoin, Hashrate in kH/s, Dashboard mit Difficulty und
+  Share-Erwartung (Difficulty / Hashrate), eingereicht vs.
+  pool-akzeptiert getrennt.
+- **Monero-Protokoll:** CryptoNote-Stratum login (öffentliche
+  Adresse als User, Workername als Passwortfeld), job-Notifications
+  (blob/job_id/target/seed_hash/algo), submit (Nonce an Blob-Bytes
+  39–42 little-endian, Target-Vergleich little-endian), keepalived,
+  Reconnect mit Backoff, Stale-Schutz bei Jobwechsel,
+  Debug-Log mit maskierter Adresse. Adressvalidierung: 95 Zeichen
+  Base58-Blockdekodierung + Keccak-256-Prüfsumme + Präfix
+  (Standard/Subaddress; integrierte Adressen werden mit Erklärung
+  abgelehnt). Einstellungen (Coin, Pool, Adresse, Worker, Modus)
+  werden persistiert; keine Passwörter/Keys/Seeds.
+- **Scrollen ändert keine Einstellung:** Mausrad-Schutz aus
+  Etappe 13 gilt auch für alle neuen Monero-Felder inkl. Slider.
+- **Tests:** 16 Tests gesamt (neu: `test_monero_logic` mit
+  Adress-/Target-/Job-/Protokoll-Tests und offiziellem
+  RandomX-Testvektor, `test_monero_mock` mit lokalem Mock-Pool auf
+  127.0.0.1 – gültige Share akzeptiert, ungültige abgelehnt).
+  Ehrlich: echter Monero-Pool-Test und pool-akzeptierte
+  Monero-Share stehen noch aus; keine Gewinnzusage, Stromkosten
+  können den Ertrag übersteigen.
+
+## Etappe 13
 
 - **Hardware-Test Etappe 12 bestätigt:** Stratum funktioniert gegen
   Kevins echten Pool (Job `mining.notify`, Pool-Difficulty 10000,
