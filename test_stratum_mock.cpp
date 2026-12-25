@@ -10,6 +10,7 @@
 #include "mining_logic.h"
 #include "qa_logic.h"
 #include "gpu_logic.h"
+#include "stratum_logic.h"
 #include "target.h"
 #include <array>
 #include <cstdint>
@@ -136,12 +137,22 @@ static void mockServer(Socket listenSock, bool& serverOk) {
     // 1) subscribe
     if (!readLine(client, lb, pending, line)) { closeSocket(client); return; }
     if (line.find("mining.subscribe") == std::string::npos) { closeSocket(client); return; }
-    sendAll(client, "{\"id\":1,\"result\":[[[\"mining.set_difficulty\",\"1\"],"
-                    "[\"mining.notify\",\"1\"]],\"a1b2c3d4\",4],\"error\":null}\n");
+    if (line.find("KNMiner") == std::string::npos) { closeSocket(client); return; }
+    // Etappe 12, real-pool shapes the old parser choked on: async
+    // notifications BEFORE the subscribe reply, an unknown method, a
+    // server request, CRLF, fragmentation, string id, error:false.
+    sendAll(client, "{\"id\":null,\"method\":\"mining.set_difficulty\",\"params\":[1e-7]}\r\n");
+    sendAll(client, "{\"id\":null,\"method\":\"client.show_message\",\"params\":[\"Mock bereit\"]}\n");
+    sendAll(client, "{\"id\":null,\"method\":\"mining.extranonce.subscribe\",\"params\":[true]}\n");
+    const std::string reply =
+        "{\"id\":\"1\",\"result\":[[[\"mining.set_difficulty\",\"1\"],"
+        "[\"mining.notify\",\"1\"]],\"a1b2c3d4\",4],\"error\":false}\n";
+    for (size_t i = 0; i < reply.size(); i += 7)  // fragmented delivery
+        sendAll(client, reply.substr(i, 7));
     // 2) authorize (mock password, never a real credential)
     if (!readLine(client, lb, pending, line)) { closeSocket(client); return; }
     if (line.find("mining.authorize") == std::string::npos) { closeSocket(client); return; }
-    sendAll(client, "{\"id\":2,\"result\":true,\"error\":null}\n");
+    sendAll(client, "{\"id\":2,\"result\":true,\"error\":false}\n");
     // 3) difficulty + job; also one malformed line the client must drop.
     const kn::JobFields j = mockJob();
     sendAll(client, "this is not json\n");
@@ -209,15 +220,37 @@ int main() {
     kn::LineBuffer lb;
     std::string pending, line;
     CHECK(session.onConnected());
-    CHECK(sendAll(client, "{\"id\":1,\"method\":\"mining.subscribe\",\"params\":[]}\n"));
-    CHECK(readLine(client, lb, pending, line));
-    CHECK(line.find("\"a1b2c3d4\"") != std::string::npos);
-    CHECK(kn::validSubscribeResult("a1b2c3d4", 4));
-    CHECK(session.onSubscribeResult(true));
+    CHECK(sendAll(client, "{\"id\":1,\"method\":\"mining.subscribe\","
+                          "\"params\":[\"KNMiner/1.0.1\"]}\n"));
+    // Notifications may arrive before the subscribe reply; route by
+    // kind/id like the app does instead of expecting the reply first.
+    int notifications = 0;
+    kn::SubscribeInfo subInfo;
+    for (;;) {
+        CHECK(readLine(client, lb, pending, line));
+        const auto msg = kn::parseStratumLine(line);
+        if (msg.kind == kn::StratumKind::Notification) {
+            ++notifications;
+            if (msg.method == "mining.set_difficulty") {
+                double d = 0;
+                CHECK(kn::parseDifficultyParams(msg, d) &&
+                      kn::validDifficulty(d));
+            }
+            continue;
+        }
+        CHECK(msg.kind == kn::StratumKind::Response && msg.id == 1);
+        CHECK(!msg.hasError);  // error:false is not an error
+        subInfo = kn::parseSubscribeResult(msg.result);
+        break;
+    }
+    CHECK(notifications == 3);
+    CHECK(subInfo.ok && subInfo.extranonce1Hex == "a1b2c3d4" &&
+          subInfo.extranonce2Size == 4);
+    CHECK(session.onSubscribeResult(subInfo.ok));
     CHECK(sendAll(client, "{\"id\":2,\"method\":\"mining.authorize\","
                           "\"params\":[\"mockworker\",\"x\"]}\n"));
     CHECK(readLine(client, lb, pending, line));
-    CHECK(line.find("\"result\":true") != std::string::npos);
+    CHECK(kn::authorizeSucceeded(kn::parseStratumLine(line)));
     CHECK(session.onAuthorizeResult(true));
     CHECK(session.authorized());
 

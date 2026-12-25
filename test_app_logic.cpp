@@ -83,6 +83,19 @@ int main() {
     st.reset();
     CHECK(st.accepted == 0 && st.totalHashes == 0);
 
+    // LHM port validation + hint (Etappe 13: 8085 silently became 8091).
+    CHECK(kn::validLhmPort(8085));
+    CHECK(!kn::validLhmPort(0));
+    CHECK(!kn::validLhmPort(65536));
+    CHECK(kn::lhmPortHint(8085).find("Standard-Port 8085") != std::string::npos);
+    CHECK(kn::lhmPortHint(8091).find("8091") != std::string::npos);
+    CHECK(kn::lhmPortHint(8091).find("8085") != std::string::npos);
+    // A scrolled-to port persists as-is (no silent auto-correction);
+    // out-of-range falls back to the standard port.
+    CHECK(kn::parseSettings("lhmPort=8091\n", 8).lhmPort == 8091);
+    CHECK(kn::parseSettings("lhmPort=99999\n", 8).lhmPort == 8085);
+    CHECK(kn::parseSettings("lhmPort=0\n", 8).lhmPort == 8085);
+
     if (failures) { std::printf("%d check(s) failed\n", failures); return 1; }
     std::printf("app_logic ok\n");
     return 0;

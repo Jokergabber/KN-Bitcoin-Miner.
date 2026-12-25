@@ -86,11 +86,12 @@ inline bool merkleRoot(const std::vector<unsigned char>& coinb1,
 }
 
 // --- ExtraNonce2 ------------------------------------------------------------
-// Big-endian encoding of `counter` into `size` bytes (1..16, as pools allow).
+// Big-endian encoding of `counter` into `size` bytes (1..32; pools
+// usually ask for 4-8, a few ask for more).
 // Returns false on overflow instead of silently wrapping into duplicate work.
 inline bool encodeExtraNonce2(uint64_t counter, int size,
                               std::vector<unsigned char>& out) {
-    if (size < 1 || size > 16) return false;
+    if (size < 1 || size > 32) return false;
     if (size < 8 && counter >= (uint64_t(1) << (size * 8))) return false;
     out.assign(static_cast<size_t>(size), 0);
     for (int i = 0; i < size && i < 8; ++i)
@@ -169,9 +170,9 @@ inline bool buildHeaderPrefix(const JobFields& j,
 }
 
 // --- subscribe result -------------------------------------------------------
-// extranonce1: hex (may be empty for some pools), extranonce2 size 1..16.
+// extranonce1: hex (may be empty for some pools), extranonce2 size 1..32.
 inline bool validSubscribeResult(std::string_view extranonce1Hex, int extranonce2Size) {
-    if (extranonce2Size < 1 || extranonce2Size > 16) return false;
+    if (extranonce2Size < 1 || extranonce2Size > 32) return false;
     if (extranonce1Hex.size() > 64) return false;  // sanity bound, 32 bytes
     return validHex(extranonce1Hex, -1);
 }

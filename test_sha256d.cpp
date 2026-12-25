@@ -8,6 +8,9 @@
 
 extern "C" uint32_t scan(const unsigned char*, const unsigned char*, uint32_t,
                          uint32_t, uint32_t*, uint32_t);
+extern "C" uint32_t scan_counted(const unsigned char*, const unsigned char*,
+                                 uint32_t, uint32_t, uint32_t*, uint32_t,
+                                 uint32_t*);
 
 namespace {
 int hexDigit(char c) {
@@ -64,6 +67,18 @@ int main() {
     CHECK(two[0] == 100 && two[1] == 101);
     CHECK(scan(header.data(), nullptr, 0, 1, &nonce, 1) == 0);
     CHECK(scan(header.data(), target, 0, 0, &nonce, 1) == 0);
+    // Exact hash counting (Etappe 13): at the nonce boundary only the
+    // nonces actually hashed are counted, never the requested batch.
+    uint32_t scanned = 999;
+    CHECK(scan_counted(header.data(), target, UINT32_MAX - 2, 8192, two, 2,
+                       &scanned) == 3);
+    CHECK(scanned == 3);
+    CHECK(scan_counted(header.data(), target, 1000, 8192, two, 2, &scanned) ==
+          8192);
+    CHECK(scanned == 8192);
+    scanned = 999;
+    CHECK(scan_counted(nullptr, target, 0, 10, two, 2, &scanned) == 0);
+    CHECK(scanned == 0);
     puts("SHA-256d, target byte order, and nonce-boundary tests passed");
     return 0;
 }

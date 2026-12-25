@@ -1,21 +1,38 @@
 # KN Bitcoin Miner
 
-Version **1.0.0**. Ehrlich dazu: Der praktische Pool-Test gegen
-einen echten Pool steht noch aus (siehe `RELEASE-CHECKLISTE.md`);
-belegt ist der Ablauf gegen einen lokalen Stratum-Mock. C++20/Qt6/OpenSSL,
+Version **1.0.1 (Entwicklung)**. Ehrlich dazu: Verbindung, Job-Empfang
+und Autorisierung gegen einen echten Pool sind seit Etappe 12/13 auf
+echter Hardware belegt; eine pool-akzeptierte Share steht noch aus
+(Pool-Difficulty 10000 ist für eine CPU statistisch sehr hoch). C++20/Qt6/OpenSSL,
 Windows 10/11 x64. Stratum-V1-CPU-Mining mit Pool-Profilen/Failover,
 TLS, Temperatur-Sicherheitsstopp (fail-closed), Statistik, Benchmark
-und experimenteller OpenCL-GPU-Erkennung/Selbsttest.
+und experimenteller OpenCL-GPU-Erkennung/Selbsttest. Seit Etappe 14
+zusätzlich ein **Monero-Modus (RandomX)** in derselben GUI (Coinwahl
+oben): echte RandomX-Berechnungen über die offizielle
+tevador/RandomX-Bibliothek, CryptoNote-Stratum
+(login/job/submit/keepalived), Adressvalidierung mit Prüfsumme,
+Temperaturschutz fail-closed wie bei Bitcoin. Seit Etappe 15
+zusätzlich ein **Xelis-Modus (XelisHash v3)** und ein
+**Dual-Modus (Monero + Xelis gleichzeitig, Thread-Aufteilung)**.
 
 ## Ehrliche Grenzen (bitte lesen)
 
 - **Kein Gewinnversprechen.** CPU- und GPU-Mining sind gegenüber
   ASIC-Minern wirtschaftlich weit unterlegen. Stromkosten können jede
   Auszahlung übersteigen; der Ertrag kann null sein.
-- **Noch kein praktischer Pool-Test:** Der Stratum-Ablauf ist gegen
-  einen lokalen Mock-Server und mit Unit-Tests geprüft, aber noch
-  nicht gegen einen echten Pool mit akzeptierten Shares belegt.
-  Dieser praktische Nachweis steht noch aus.
+- **Pool-Test teilweise belegt:** Subscribe/Authorize/Job gegen einen
+  echten Pool funktionieren (Etappe 12/13, echte Hardware). Eine
+  pool-akzeptierte Share ist noch nicht belegt: Bei Difficulty 10000
+  und ~4 MH/s liegt die erwartete Zeit bis zu einer Share bei
+  ~115 Tagen (statistischer Mittelwert). Das Dashboard zeigt diese
+  Erwartung und warnt; prüfe beim Pool Vardiff bzw. einen Port für
+  niedrige Difficulty.
+- **Einstellungen und Mausrad:** Scrollen ändert keine Einstellungen
+  mehr. Spinboxen/Auswahlfelder ignorieren Mausrad-Ereignisse
+  (Etappe 13); Werte ändern sich nur per Klick/Tastatur. Das
+  Dashboard zeigt aktive Threads, Profil, Basis-/Effektiv-Limit und
+  die aus dem Benchmark erwartete Hashrate, damit ein Limit nicht
+  wie ein Hashrate-Fehler aussieht.
 - **GPU:** OpenCL-Erkennung, Kernel-Selbsttest und GPU-Shares sind
   verdrahtet, GPU-Mining ist aber standardmäßig **aus** und bleibt
   ohne explizite Aktivierung, bestandenen Selbsttest auf dem Gerät
@@ -26,6 +43,33 @@ und experimenteller OpenCL-GPU-Erkennung/Selbsttest.
   (Leistung/Strompreis, optional Difficulty/BTC-Preis), keine
   Auszahlungs- oder Ertragszusage. Unbekannte Werte werden als
   unbekannt gezeigt statt erfunden.
+- **Monero-Modus (Etappe 14):** Implementiert und automatisch
+  getestet (Adressvalidierung inkl. Prüfsumme, Target/Difficulty,
+  Job-Parsing, offizieller RandomX-Testvektor, lokaler Mock-Pool auf
+  127.0.0.1 mit gültiger/abgelehnter Share). Ein echter Monero-
+  Pool-Test steht noch aus. Fast-Mode baut ein ~2-GB-Dataset auf
+  (dauert, braucht RAM), Light-Mode nutzt einen 256-MB-Cache und ist
+  langsamer; Huge Pages werden versucht und fallen sonst zurück.
+  RandomX-Bibliothek: tevador/RandomX v1.2.3 (die von Monero
+  ausgelieferte Version), BSD-3-Clause-Lizenz, per CMake
+  FetchContent gepinnt eingebunden. Ertrag ist klein, hängt von
+  Pool-Difficulty, Gebühren, Kurs und Auszahlungsgrenze ab und kann
+  unter den Stromkosten liegen – keine Gewinnzusage. Nur die
+  öffentliche Monero-Adresse eintragen, niemals Seed-Phrase oder
+  privaten Schlüssel (wird nirgends abgefragt/gespeichert).
+- **Xelis-/Dual-Modus (Etappe 15):** Implementiert und automatisch
+  getestet (offizielle XelisHash-v3-Testvektoren, Bech32-Adress-
+  prüfung, lokaler Mock-Pool auf 127.0.0.1 mit gültiger/abgelehnter
+  Share, Dual-Aufteilung und gemeinsamer Temperaturstopp). Ein
+  echter Xelis-Pool-Test steht noch aus; das Adressfeld bleibt
+  leer, bis eine Xelis-Wallet vorhanden ist. Xelis hat einen
+  dünnen Markt – der Kurs und damit der Ertrag können schnell
+  fallen, Stromkosten können ihn übersteigen, keine Gewinnzusage.
+  Dual-Modus teilt die CPU auf zwei Coins auf und bringt dadurch
+  keinen Mehrertrag; jeder Coin läuft langsamer als allein.
+- **Scrollen ändert keine Einstellung** – das gilt auch für alle
+  neuen Monero-/Xelis-/Dual-Felder (Spinboxen, Auswahlfelder und
+  Slider ignorieren Mausrad-Ereignisse; Etappe 13–15).
 - Kein Solo-Mining, kein Stratum V2, keine Payout-API.
 
 ## Installation (Windows, portable)
@@ -39,9 +83,14 @@ und experimenteller OpenCL-GPU-Erkennung/Selbsttest.
 3. `KNMiner.exe` starten. Qt-, OpenSSL- und TLS-Laufzeitdateien
    liegen im selben Ordner; nichts muss systemweit installiert
    werden.
-4. Für den CPU-Temperatursensor muss LibreHardwareMonitor laufen.
-   Ohne frischen, plausiblen Temperaturwert bleibt Mining blockiert
-   (fail-closed) – das ist Absicht.
+4. Für den CPU-Temperatursensor muss LibreHardwareMonitor laufen,
+   am besten mit aktiviertem Webserver (Standard
+   `http://localhost:8085/data.json`). Host/Port und optional eine
+   feste CPU-/GPU-Sensor-ID lassen sich in der GUI einstellen;
+   „Sensor-Verbindung testen“ prüft die Verbindung und zeigt den
+   verwendeten Sensor. WMI ist nur noch Fallback. Ohne frischen,
+   plausiblen Temperaturwert bleibt Mining blockiert (fail-closed)
+   – das ist Absicht.
 
 ## Pool und Wallet einrichten
 
@@ -59,6 +108,17 @@ und experimenteller OpenCL-GPU-Erkennung/Selbsttest.
    nächsten Pool und kehrt später zum Hauptpool zurück.
 5. Mining startet ausschließlich per Klick auf **Mining starten**
    und nur mit sicherem Temperaturwert. Kein automatischer Start.
+6. Bei Verbindungsproblemen hilft **Stratum-Debug ins Log**
+   (Checkbox in der GUI): Ein- und ausgehende Pool-Nachrichten werden
+   protokolliert, Passwort und Worker/Wallet dabei maskiert. Das Log
+   unterscheidet eingereichte Shares von Shares, die der Pool
+   tatsächlich akzeptiert hat. Nur Stratum V1 wird unterstützt –
+   Host, Port und TLS müssen zum Stratum-V1-Endpunkt des Pools passen.
+7. Fehlt die GPU-Temperatur, schreibt die GUI alle in `data.json`
+   gefundenen Temperatursensoren ins Log (auch per Schaltfläche
+   „Alle Temperatursensoren ins Log schreiben“). Läuft die GPU unter
+   anderem Namen, kann ihre Sensor-ID als GPU-Sensor-ID eingetragen
+   werden. Ohne GPU-Temperaturwert bleibt GPU-Mining deaktiviert.
 
 ## Einstellungen, Statistik, Fehlerlog
 
@@ -108,6 +168,8 @@ CI-Workflow ist vorbereitet, braucht aber die
 
 Versionen: v0.8 Stabilität, v0.9 Leistung/Hardware/GUI,
 v0.9.5 QA/Sicherheit/Paketierung, v1.0.0-rc1 Release-Kandidat
-(Etappe 9), v1.0.0 (Etappe 10, Merge nach Kevins Freigabe;
+(Etappe 9), v1.0.0 (Etappe 10, Merge nach Kevins Freigabe),
+v1.0.1 Entwicklung (Etappe 11 Temperaturfix über LHM `data.json`,
+Etappe 12 robuster Stratum-Client + GPU-Sensor-Diagnose;
 praktischer Pool-Test weiterhin offen). Siehe `CHANGELOG.md`,
 `RELEASE-CHECKLISTE.md` und `RELEASE-NOTES-v1.0.0.md`.

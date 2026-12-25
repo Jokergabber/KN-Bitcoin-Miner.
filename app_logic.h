@@ -50,6 +50,35 @@ struct Settings {
     double networkDifficulty = 0.0;  // 0 = unknown -> no yield estimate
     double blockRewardBtc = 3.125;   // user-editable assumption for estimates
     double btcPriceEur = 0.0;        // 0 = unknown -> no EUR estimate
+    // LibreHardwareMonitor web server (data.json), Etappe 11. The WMI
+    // path alone missed Kevin's sensor; HTTP is now primary.
+    std::string lhmHost = "localhost";
+    int lhmPort = 8085;
+    std::string cpuSensorId;  // exact SensorId, empty = automatic
+    std::string gpuSensorId;  // exact SensorId, empty = automatic
+    bool stratumDebug = false;  // log Stratum traffic (redacted), Etappe 12
+    // Coin modes: 0 = Bitcoin, 1 = Monero (Etappe 14),
+    // 2 = Xelis, 3 = Dual Monero+Xelis (Etappe 15).
+    // The Monero address is public (payout target), never a secret.
+    int coin = 0;
+    std::string moneroHost = "de.monero.herominers.com";
+    int moneroPort = 1111;
+    bool moneroTls = false;
+    std::string moneroAddress =
+        "46npDJALdFvLAngwYWFPaLL3YW28SxtmWR6N8cQJU1C1DPS17D69Ju3e1GQUsvbstk"
+        "EPQFmpGjSmCZDyNfSQiHzJPHHq7Ke";
+    std::string moneroWorker = "LX15Pro";
+    bool moneroFastMode = true;  // dataset ~2 GB, falls back to light
+    // Xelis/XelisHash v3 (Etappe 15). Address empty on purpose:
+    // Kevin has no Xelis wallet yet, none is invented here.
+    std::string xelisHost = "de.xelis.herominers.com";
+    int xelisPort = 1225;
+    bool xelisTls = false;
+    std::string xelisAddress;
+    std::string xelisWorker = "LX15Pro";
+    // Dual mode thread split (sum validated against hardware).
+    int dualMoneroThreads = 4;
+    int dualXelisThreads = 4;
 };
 
 // --- pool profiles ----------------------------------------------------------
@@ -145,6 +174,45 @@ inline Settings sanitized(Settings s, int maxThreads) {
     if (!std::isfinite(s.btcPriceEur) || s.btcPriceEur < 0 ||
         s.btcPriceEur > 1e9)
         s.btcPriceEur = 0.0;
+    // LHM host must be a plain host/IP: no scheme, path or whitespace,
+    // otherwise the data.json URL could be redirected elsewhere.
+    if (s.lhmHost.empty() || s.lhmHost.size() > 255) s.lhmHost = d.lhmHost;
+    for (unsigned char c : s.lhmHost)
+        if (c <= ' ' || c == 0x7f || c == '/' || c == ':' || c == '?' ||
+            c == '#' || c == '@') { s.lhmHost = d.lhmHost; break; }
+    if (s.lhmPort < 1 || s.lhmPort > 65535) s.lhmPort = d.lhmPort;
+    for (std::string* id : {&s.cpuSensorId, &s.gpuSensorId}) {
+        if (id->size() > 255) id->clear();
+        for (unsigned char c : *id)
+            if (c <= ' ' || c == 0x7f) { id->clear(); break; }
+    }
+    if (s.coin < 0 || s.coin > 3) s.coin = d.coin;
+    if (s.moneroHost.empty() || s.moneroHost.size() > 255)
+        s.moneroHost = d.moneroHost;
+    for (unsigned char c : s.moneroHost)
+        if (c <= ' ' || c == 0x7f) { s.moneroHost = d.moneroHost; break; }
+    if (s.moneroPort < 1 || s.moneroPort > 65535) s.moneroPort = d.moneroPort;
+    if (s.moneroAddress.size() > 128) s.moneroAddress.clear();
+    for (unsigned char c : s.moneroAddress)
+        if (c <= ' ' || c == 0x7f) { s.moneroAddress.clear(); break; }
+    if (s.moneroWorker.size() > 64) s.moneroWorker = d.moneroWorker;
+    for (unsigned char c : s.moneroWorker)
+        if (c < ' ' || c == 0x7f) { s.moneroWorker = d.moneroWorker; break; }
+    if (s.xelisHost.empty() || s.xelisHost.size() > 255)
+        s.xelisHost = d.xelisHost;
+    for (unsigned char c : s.xelisHost)
+        if (c <= ' ' || c == 0x7f) { s.xelisHost = d.xelisHost; break; }
+    if (s.xelisPort < 1 || s.xelisPort > 65535) s.xelisPort = d.xelisPort;
+    if (s.xelisAddress.size() > 256) s.xelisAddress.clear();
+    for (unsigned char c : s.xelisAddress)
+        if (c <= ' ' || c == 0x7f) { s.xelisAddress.clear(); break; }
+    if (s.xelisWorker.size() > 64) s.xelisWorker = d.xelisWorker;
+    for (unsigned char c : s.xelisWorker)
+        if (c < ' ' || c == 0x7f) { s.xelisWorker = d.xelisWorker; break; }
+    if (s.dualMoneroThreads < 1 || s.dualMoneroThreads > cap)
+        s.dualMoneroThreads = std::min(d.dualMoneroThreads, cap);
+    if (s.dualXelisThreads < 1 || s.dualXelisThreads > cap)
+        s.dualXelisThreads = std::min(d.dualXelisThreads, cap);
     s.pools = sanitizedPools(s.pools);
     if (s.pools.empty() && !s.host.empty()) {
         // Legacy single-pool settings become the primary profile.
@@ -251,6 +319,25 @@ inline std::string serializeSettings(const Settings& s) {
     out += "networkDifficulty=" + std::to_string(s.networkDifficulty) + "\n";
     out += "blockRewardBtc=" + std::to_string(s.blockRewardBtc) + "\n";
     out += "btcPriceEur=" + std::to_string(s.btcPriceEur) + "\n";
+    out += "lhmHost=" + detail::escape(s.lhmHost) + "\n";
+    out += "lhmPort=" + std::to_string(s.lhmPort) + "\n";
+    out += "cpuSensorId=" + detail::escape(s.cpuSensorId) + "\n";
+    out += "gpuSensorId=" + detail::escape(s.gpuSensorId) + "\n";
+    out += std::string("stratumDebug=") + (s.stratumDebug ? "1" : "0") + "\n";
+    out += "coin=" + std::to_string(s.coin) + "\n";
+    out += "moneroHost=" + detail::escape(s.moneroHost) + "\n";
+    out += "moneroPort=" + std::to_string(s.moneroPort) + "\n";
+    out += std::string("moneroTls=") + (s.moneroTls ? "1" : "0") + "\n";
+    out += "moneroAddress=" + detail::escape(s.moneroAddress) + "\n";
+    out += "moneroWorker=" + detail::escape(s.moneroWorker) + "\n";
+    out += std::string("moneroFastMode=") + (s.moneroFastMode ? "1" : "0") + "\n";
+    out += "xelisHost=" + detail::escape(s.xelisHost) + "\n";
+    out += "xelisPort=" + std::to_string(s.xelisPort) + "\n";
+    out += std::string("xelisTls=") + (s.xelisTls ? "1" : "0") + "\n";
+    out += "xelisAddress=" + detail::escape(s.xelisAddress) + "\n";
+    out += "xelisWorker=" + detail::escape(s.xelisWorker) + "\n";
+    out += "dualMoneroThreads=" + std::to_string(s.dualMoneroThreads) + "\n";
+    out += "dualXelisThreads=" + std::to_string(s.dualXelisThreads) + "\n";
     out += "pool.count=" + std::to_string(s.pools.size()) + "\n";
     for (size_t i = 0; i < s.pools.size(); ++i) {
         const PoolProfile& p = s.pools[i];
@@ -326,6 +413,39 @@ inline Settings parseSettings(std::string_view text, int maxThreads) {
             s.blockRewardBtc = dv;
         else if (key == "btcPriceEur" && detail::parseDouble(value, dv))
             s.btcPriceEur = dv;
+        else if (key == "lhmHost" && detail::unescape(value, sv)) s.lhmHost = sv;
+        else if (key == "lhmPort" && detail::parseInt(value, iv)) s.lhmPort = iv;
+        else if (key == "cpuSensorId" && detail::unescape(value, sv)) s.cpuSensorId = sv;
+        else if (key == "gpuSensorId" && detail::unescape(value, sv)) s.gpuSensorId = sv;
+        else if (key == "stratumDebug" && (value == "0" || value == "1"))
+            s.stratumDebug = value == "1";
+        else if (key == "coin" && detail::parseInt(value, iv)) s.coin = iv;
+        else if (key == "moneroHost" && detail::unescape(value, sv))
+            s.moneroHost = sv;
+        else if (key == "moneroPort" && detail::parseInt(value, iv))
+            s.moneroPort = iv;
+        else if (key == "moneroTls" && (value == "0" || value == "1"))
+            s.moneroTls = value == "1";
+        else if (key == "moneroAddress" && detail::unescape(value, sv))
+            s.moneroAddress = sv;
+        else if (key == "moneroWorker" && detail::unescape(value, sv))
+            s.moneroWorker = sv;
+        else if (key == "moneroFastMode" && (value == "0" || value == "1"))
+            s.moneroFastMode = value == "1";
+        else if (key == "xelisHost" && detail::unescape(value, sv))
+            s.xelisHost = sv;
+        else if (key == "xelisPort" && detail::parseInt(value, iv))
+            s.xelisPort = iv;
+        else if (key == "xelisTls" && (value == "0" || value == "1"))
+            s.xelisTls = value == "1";
+        else if (key == "xelisAddress" && detail::unescape(value, sv))
+            s.xelisAddress = sv;
+        else if (key == "xelisWorker" && detail::unescape(value, sv))
+            s.xelisWorker = sv;
+        else if (key == "dualMoneroThreads" && detail::parseInt(value, iv))
+            s.dualMoneroThreads = iv;
+        else if (key == "dualXelisThreads" && detail::parseInt(value, iv))
+            s.dualXelisThreads = iv;
         else if (key == "pool.count" && detail::parseInt(value, iv))
             poolCount = iv;
         else if (key.rfind("pool.", 0) == 0) {
@@ -466,7 +586,8 @@ inline ThermalDecision thermalDecision(double tempC, double limitC,
 
 // --- statistics -------------------------------------------------------------
 struct MiningStats {
-    uint64_t accepted = 0;
+    uint64_t submitted = 0;  // shares actually sent to the pool
+    uint64_t accepted = 0;   // pool confirmed result=true
     uint64_t rejected = 0;
     uint64_t stale = 0;
     uint64_t totalHashes = 0;
@@ -483,5 +604,22 @@ struct MiningStats {
         return static_cast<double>(accepted) / static_cast<double>(submitted);
     }
 };
+
+// --- LibreHardwareMonitor port UX (Etappe 13) -------------------------------
+// Kevin's port silently changed 8085 -> 8091 (mouse wheel over the
+// spinbox while scrolling); the GUI now blocks wheel changes, and this
+// hint names the concrete check instead of a generic failure. The port
+// is never switched automatically.
+inline bool validLhmPort(int port) { return port >= 1 && port <= 65535; }
+
+inline std::string lhmPortHint(int port) {
+    if (port == 8085)
+        return "Standard-Port 8085: Läuft LibreHardwareMonitor mit "
+               "aktiviertem Webserver (Options > Remote Web Server)?";
+    return "Port " + std::to_string(port) +
+           " ist nicht der Standard-Port 8085. Falls du ihn nicht "
+           "absichtlich geändert hast (z. B. Mausrad), stelle ihn "
+           "zurück auf 8085 und teste die Verbindung erneut.";
+}
 
 }  // namespace kn
